@@ -44,6 +44,16 @@ The same list with links to every page and script: workbench page Progress (firs
 - Flag for Zaan (D): with alpha = 1 the DAC equals the memory capacitance, so if the DAC capacitors arrive with a different common mode than the input, the final common mode lands halfway between the two. Not small. Check which common mode the DAC capacitors carry after precharge from the reservoir.
 - Option: precharge the DAC capacitors symmetric around V CM,in (costs a reference referred to V CM). Also feeds the comparator choice (offset against input common mode).
 
+## Plan from 1 Dec: redundancy for settling, yes or no (top down)
+
+Question reframed: is the time per decision limited by the comparator or by the DAC settling? Settling can be bought with switch size (tau = R on C), at the price of injection, parasitic C and driver; the comparator cannot (noise, time and power are tied). Redundancy is the alternative to a too expensive switch.
+1. Count what is in series in 25 ns: read, N decisions, 1 offset comparison, end phase. Allowed t cycle = (25 ns - end phases) / (N + 1), about 1.8 ns for N = 12. Precharge, halvings, reservoir recharge run in parallel: check only.
+2. Critical block first: comparator time at the own noise target (hand: Razavi eq. 1, 13 to 15; then Cadence, Chen double-tail), plus logic delay.
+3. Window left = t cycle - t comp - t logic (settling overlaps the comparator reset). Required tau = window / 7.6, R on = tau / C u. Acceptable switch: no redundancy for settling. Not acceptable: redundancy (3 to 4 tau early).
+4. Check the parallel tasks fit (share and halvings within read + MSB; reservoir recharge within the period).
+Papers give method and order of magnitude (1.5 to 2 ns per cycle in 180 nm), not numbers: Chen 33 ns and ping-pong, Guo has a CM loop, Li and Wang a 4x noisier comparator.
+Days: 1 to 2 hand estimate, 3 to 5 Cadence comparator and logic, 6 window and switch, 7 answer on one page.
+
 ## Now: Cadence comparator (in this order)
 
 Reference numbers from the TU Delft theses that reuse the Chen 2018 double-tail comparator (TSMC 180 nm, 1.8 V; S, pages are printed pages):
