@@ -14,3 +14,12 @@ Quotes Dirk-Jan wants to cite later, with page, and what they support. Status S 
 
 ## Redundancy and weight design (found 23 Nov, abstracts only; read full text before citing)
 Hotta et al. 2010 (IEEJ); Chang, Lee, Boning 2011 (GLSVLSI); IEICE Electronics Express 11(10) 2014; Ogawa et al. 2010 (IEICE); Electronics 14(10):2032, 2025. See the weight design method page: https://claude.ai/artifact/6Gu4HmfiHjnYApi2Lp8x7b
+
+## Chen et al., JSSC 2018 (charge-sharing SAR with beamformer)
+
+| Page | Quote or equation | Supports | Status |
+|---|---|---|---|
+| 3058 | "Because of the relatively low reference voltage for DAC precharging, the input common-mode of the comparator slightly decreases as the SAR conversion proceeds, which leads to a bit-dependent dynamic offset. However, since the input common-mode variation is only a small portion of the final voltage used for calibration, the resulting offset variation and dynamic error charge have a negligible impact on the linearity." | Common mode drift and bit-dependent offset; check for Zaan with alpha = 1 | S |
+| 3058 | "In contrast to a voltage-domain SAR ADC, the input offset of the comparator in a charge-sharing ADC would result in a dynamic charge offset that degrades the conversion linearity" | Why the comparator offset must be calibrated (decided 23 Nov) | S |
+| 3058 | Comparator core is a double-rail latch-type voltage sense amplifier [41] (Schinkel 2007); "Its first stage is sized to ensure a sufficiently low input-referred noise." | Comparator choice; Chen gives no reason against the StrongARM | S |
+

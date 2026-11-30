@@ -37,6 +37,13 @@ The same list with links to every page and script: workbench page Progress (firs
 - [ ] Cell switch Monte Carlo: injection per memory cell (the bottleneck for smaller MOM cells)
 - [ ] PDK MIM figure (0.0499) is in values.js and zaan_constants.m: NDA check
 
+## To check: common mode drift during the conversion (30 Nov, from Chen 2018 p. 3058)
+
+- Chen: the low DAC precharge reference makes the comparator input common mode fall a little with every step, so the offset differs per bit (bit-dependent dynamic offset). He calls it negligible because his calibration runs at the final common mode and the drift is small.
+- Mechanism (D): each DAC capacitor joins the summing node with its own common mode, V CM,k = (C node,k-1 V CM,k-1 + C i V CM,DAC) / (C node,k-1 + C i).
+- Flag for Zaan (D): with alpha = 1 the DAC equals the memory capacitance, so if the DAC capacitors arrive with a different common mode than the input, the final common mode lands halfway between the two. Not small. Check which common mode the DAC capacitors carry after precharge from the reservoir.
+- Option: precharge the DAC capacitors symmetric around V CM,in (costs a reference referred to V CM). Also feeds the comparator choice (offset against input common mode).
+
 ## Now: Cadence comparator (in this order)
 
 1. [ ] gm/ID lookup tables (generic 180 nm tables from Murmann used for now, see `Zaan_MATLAB/gmid/README.md`; PDK tables when at the office): one NMOS, one PMOS, VDS = VDD/2, sweep VGS, L = Lmin, 2 Lmin, 4 Lmin. Save ID, gm, gds, Cgg. Store in `SAR_ADC_Simulator/local-data/` (NDA).
