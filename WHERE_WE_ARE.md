@@ -46,6 +46,13 @@ The same list with links to every page and script: workbench page Progress (firs
 
 ## Now: Cadence comparator (in this order)
 
+Reference numbers from the TU Delft theses that reuse the Chen 2018 double-tail comparator (TSMC 180 nm, 1.8 V; S, pages are printed pages):
+- Li 2024 MSc, Table 3.2 (p. 31) and 3.3 (p. 32): noise 184 / 190 µV rms (schematic / post-layout); 0.84 / 0.88 pJ per comparison; decision 367 / 431 ps at 1/10 of the noise, 276 / 310 ps at 0.78 mV; one bit cycle of the asynchronous loop 1.2 / 1.5 ns. First stage scaled down against Chen because noise shaping relaxes the noise (p. 30).
+- Wang 2026 MSc, Table 3.2 and 3.3 (p. 30 to 31): noise 181 / 188 µV; 0.82 / 0.88 pJ; 359 / 425 ps and 268 / 301 ps; one bit cycle 1.4 / 1.78 ns; "only 1.5 to 2 ns is available for one-bit comparison" (p. 29).
+- Not given: comparator offset before or after calibration (Li's 3.5 mV 3 sigma is the residue amplifier, not the comparator).
+- Zhang 2025 MSc (28 nm, StrongARM): method only, gm/ID design flow and decision time in three parts (PDF p. 30).
+- Yu 2012 PhD: no comparator data.
+
 1. [ ] gm/ID lookup tables (generic 180 nm tables from Murmann used for now, see `Zaan_MATLAB/gmid/README.md`; PDK tables when at the office): one NMOS, one PMOS, VDS = VDD/2, sweep VGS, L = Lmin, 2 Lmin, 4 Lmin. Save ID, gm, gds, Cgg. Store in `SAR_ADC_Simulator/local-data/` (NDA).
    Check: gm/ID about 30 1/V at low current, about 10 at high current.
 2. [ ] Choose StrongArm or double-tail (Chen 2018 uses double-tail, Schinkel 2007, with an extra input pair for the offset calibration). Read Razavi "The StrongARM latch" (SSC Magazine 2015) and Schinkel ISSCC 2007 first.
