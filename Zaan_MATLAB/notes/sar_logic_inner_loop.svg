@@ -1,0 +1,130 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1000" viewBox="0 0 1200 1000" font-family="Helvetica, Arial, sans-serif">
+<defs><marker id="a2563eb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#2563eb"/></marker><marker id="aea580c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#ea580c"/></marker><marker id="a111827" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#111827"/></marker></defs>
+<rect width="1200" height="1000" fill="white"/>
+<text x="30" y="40" font-size="22" fill="#111827" text-anchor="start" font-weight="bold">Inner loop of the SAR logic: one bit cycle</text>
+<text x="30" y="66" font-size="14" fill="#6b7280" text-anchor="start" font-weight="normal">Clock path gates from Wang Fig. 3.10a (p. 31). Times are Wang post-layout (Table 3.3 and 3.4, S). Our times: databook first, then Spectre.</text>
+<rect x="40" y="250" width="150" height="120" rx="8" fill="white" stroke="#475569" stroke-width="2"/>
+<text x="115" y="298" font-size="14" fill="#111827" text-anchor="middle" font-weight="normal">summing nodes</text>
+<text x="115" y="318" font-size="14" fill="#111827" text-anchor="middle" font-weight="normal">VX+ and VX−</text>
+<text x="115" y="345" font-size="12" fill="#6b7280" text-anchor="middle" font-weight="normal">memory cells read in</text>
+<rect x="250" y="250" width="130" height="120" rx="8" fill="white" stroke="#475569" stroke-width="2"/>
+<text x="315" y="305" font-size="14" fill="#111827" text-anchor="middle" font-weight="normal">comparator</text>
+<text x="315" y="325" font-size="12" fill="#6b7280" text-anchor="middle" font-weight="normal">(analog)</text>
+<path d="M190,285 L250,285" fill="none" stroke="#111827" stroke-width="2"/>
+<path d="M190,335 L250,335" fill="none" stroke="#111827" stroke-width="2"/>
+<text x="238" y="280" font-size="13" fill="#111827" text-anchor="middle" font-weight="normal">+</text>
+<text x="238" y="330" font-size="13" fill="#111827" text-anchor="middle" font-weight="normal">−</text>
+<circle cx="292" cy="232" r="12" fill="#475569"/>
+<text x="292" y="237" font-size="14" fill="white" text-anchor="middle" font-weight="bold">1</text>
+<circle cx="338" cy="232" r="12" fill="#475569"/>
+<text x="338" y="237" font-size="14" fill="white" text-anchor="middle" font-weight="bold">3</text>
+<path d="M380,285 L450,285" fill="none" stroke="#111827" stroke-width="2"/>
+<path d="M380,335 L465,335" fill="none" stroke="#111827" stroke-width="2"/>
+<text x="388" y="278" font-size="12" fill="#111827" text-anchor="start" font-weight="normal">CPOUT+</text>
+<text x="388" y="328" font-size="12" fill="#111827" text-anchor="start" font-weight="normal">CPOUT−</text>
+<path d="M450,175 L450,525" fill="none" stroke="#111827" stroke-width="2"/>
+<path d="M465,205 L465,555" fill="none" stroke="#111827" stroke-width="2"/>
+<circle cx="450" cy="285" r="4" fill="#111827"/>
+<circle cx="465" cy="335" r="4" fill="#111827"/>
+<path d="M450,175 L520,175" fill="none" stroke="#2563eb" stroke-width="2" marker-end="url(#a2563eb)"/>
+<path d="M465,205 L520,205" fill="none" stroke="#2563eb" stroke-width="2" marker-end="url(#a2563eb)"/>
+<rect x="520" y="150" width="160" height="80" rx="8" fill="white" stroke="#2563eb" stroke-width="2"/>
+<text x="600" y="178" font-size="14" fill="#2563eb" text-anchor="middle" font-weight="bold">DFF pair, stage i</text>
+<text x="600" y="198" font-size="14" fill="#111827" text-anchor="middle" font-weight="normal">stores the decision</text>
+<text x="600" y="217" font-size="12" fill="#6b7280" text-anchor="middle" font-weight="normal" font-style="italic">gates: Wang Fig. 3.11</text>
+<path d="M560,120 L560,150" fill="none" stroke="#2563eb" stroke-width="2" marker-end="url(#a2563eb)"/>
+<text x="554" y="132" font-size="12" fill="#2563eb" text-anchor="end" font-weight="normal">EN in</text>
+<path d="M650,150 L650,120" fill="none" stroke="#2563eb" stroke-width="2" marker-end="url(#a2563eb)"/>
+<text x="662" y="132" font-size="12" fill="#2563eb" text-anchor="start" font-weight="normal">EN out (last stage: READY)</text>
+<path d="M680,190 L720,190" fill="none" stroke="#2563eb" stroke-width="2"/>
+<path d="M720,170 L720,210 L760,190 Z" fill="white" stroke="#2563eb" stroke-width="2"/>
+<text x="740" y="232" font-size="12" fill="#2563eb" text-anchor="middle" font-weight="normal">switch driver</text>
+<path d="M760,190 L822,190" fill="none" stroke="#2563eb" stroke-width="2"/>
+<circle cx="822" cy="190" r="4" fill="#2563eb"/>
+<path d="M824,189 L856,174" fill="none" stroke="#2563eb" stroke-width="2"/>
+<circle cx="858" cy="190" r="4" fill="#2563eb"/>
+<text x="840" y="232" font-size="12" fill="#2563eb" text-anchor="middle" font-weight="normal">CDAC switch</text>
+<path d="M858,190 L905,190" fill="none" stroke="#2563eb" stroke-width="2"/>
+<path d="M905,170 L905,210" fill="none" stroke="#2563eb" stroke-width="3"/>
+<path d="M915,170 L915,210" fill="none" stroke="#2563eb" stroke-width="3"/>
+<text x="912" y="232" font-size="12" fill="#2563eb" text-anchor="start" font-weight="normal">CDAC step i</text>
+<path d="M915,190 L930,190 L930,105 L115,105 L115,250" fill="none" stroke="#2563eb" stroke-width="2" marker-end="url(#a2563eb)"/>
+<text x="520" y="98" font-size="12" fill="#2563eb" text-anchor="middle" font-weight="normal">charge into the nodes</text>
+<circle cx="740" cy="150" r="12" fill="#2563eb"/>
+<text x="740" y="155" font-size="14" fill="white" text-anchor="middle" font-weight="bold">5</text>
+<circle cx="960" cy="150" r="12" fill="#2563eb"/>
+<text x="960" y="155" font-size="14" fill="white" text-anchor="middle" font-weight="bold">6</text>
+<path d="M450,525 L520,525" fill="none" stroke="#ea580c" stroke-width="2"/>
+<path d="M465,555 L520,555" fill="none" stroke="#ea580c" stroke-width="2"/>
+<path d="M520,510 H545 A30,30 0 0 1 545,570 H520 Z" fill="white" stroke="#ea580c" stroke-width="2"/>
+<text x="548" y="596" font-size="12" fill="#ea580c" text-anchor="middle" font-weight="normal">AND2</text>
+<path d="M575,540 L640,540" fill="none" stroke="#ea580c" stroke-width="2"/>
+<path d="M625,470 L625,520 L640,520" fill="none" stroke="#ea580c" stroke-width="2"/>
+<text x="625" y="462" font-size="12" fill="#ea580c" text-anchor="middle" font-weight="normal">READY</text>
+<path d="M625,612 L625,560 L640,560" fill="none" stroke="#ea580c" stroke-width="2"/>
+<text x="625" y="628" font-size="12" fill="#ea580c" text-anchor="middle" font-weight="normal">START</text>
+<path d="M640,505 H665 A35,35 0 0 1 665,575 H640 Z" fill="white" stroke="#ea580c" stroke-width="2"/><circle cx="705" cy="540" r="5" fill="white" stroke="#ea580c" stroke-width="2"/>
+<text x="678" y="596" font-size="12" fill="#ea580c" text-anchor="middle" font-weight="normal">NAND3</text>
+<path d="M710,540 L740,540" fill="none" stroke="#ea580c" stroke-width="2"/>
+<path d="M740,522 L740,558 L772,540 Z" fill="white" stroke="#ea580c" stroke-width="2"/>
+<text x="756" y="596" font-size="12" fill="#ea580c" text-anchor="middle" font-weight="normal">BUF</text>
+<path d="M772,540 L800,540" fill="none" stroke="#ea580c" stroke-width="2"/>
+<path d="M800,522 L800,558 L830,540 Z" fill="white" stroke="#ea580c" stroke-width="2"/><circle cx="835" cy="540" r="5" fill="white" stroke="#ea580c" stroke-width="2"/>
+<text x="818" y="596" font-size="12" fill="#ea580c" text-anchor="middle" font-weight="normal">INV</text>
+<path d="M840,540 L880,540 L880,660 L315,660 L315,372" fill="none" stroke="#ea580c" stroke-width="2" marker-end="url(#aea580c)"/>
+<text x="600" y="652" font-size="14" fill="#ea580c" text-anchor="middle" font-weight="bold">CMP CLK</text>
+<text x="600" y="680" font-size="12" fill="#6b7280" text-anchor="middle" font-weight="normal">load: the clock transistors of the comparator</text>
+<circle cx="770" cy="488" r="12" fill="#ea580c"/>
+<text x="770" y="493" font-size="14" fill="white" text-anchor="middle" font-weight="bold">2</text>
+<circle cx="800" cy="488" r="12" fill="#ea580c"/>
+<text x="800" y="493" font-size="14" fill="white" text-anchor="middle" font-weight="bold">4</text>
+<text x="900" y="520" font-size="13" fill="#ea580c" text-anchor="start" font-weight="bold">CMP CLK = CPOUT+ AND CPOUT−</text>
+<text x="900" y="538" font-size="13" fill="#ea580c" text-anchor="start" font-weight="bold">AND READY AND START</text>
+<text x="900" y="562" font-size="12" fill="#6b7280" text-anchor="start" font-weight="normal">both outputs high (reset):</text>
+<text x="900" y="578" font-size="12" fill="#6b7280" text-anchor="start" font-weight="normal">CLK rises, comparison starts</text>
+<text x="900" y="600" font-size="12" fill="#6b7280" text-anchor="start" font-weight="normal">one output low (decided):</text>
+<text x="900" y="616" font-size="12" fill="#6b7280" text-anchor="start" font-weight="normal">CLK falls, comparator resets</text>
+<text x="30" y="726" font-size="16" fill="#111827" text-anchor="start" font-weight="bold">How to check each time</text>
+<text x="75" y="754" font-size="13" fill="#6b7280" text-anchor="start" font-weight="bold">what</text>
+<text x="520" y="754" font-size="13" fill="#6b7280" text-anchor="start" font-weight="bold">Wang</text>
+<text x="610" y="754" font-size="13" fill="#6b7280" text-anchor="start" font-weight="bold">how you check it</text>
+<text x="1080" y="754" font-size="13" fill="#6b7280" text-anchor="start" font-weight="bold">when</text>
+<circle cx="48" cy="777" r="12" fill="#475569"/>
+<text x="48" y="782" font-size="14" fill="white" text-anchor="middle" font-weight="bold">1</text>
+<text x="75" y="782" font-size="13" fill="#111827" text-anchor="start" font-weight="normal">comparator decides: CLK rise to decision</text>
+<text x="520" y="782" font-size="13" fill="#111827" text-anchor="start" font-weight="normal">366 ps</text>
+<text x="610" y="782" font-size="13" fill="#111827" text-anchor="start" font-weight="normal">comparator pieces in Spectre</text>
+<text x="1080" y="782" font-size="13" fill="#111827" text-anchor="start" font-weight="normal">later</text>
+<circle cx="48" cy="803" r="12" fill="#ea580c"/>
+<text x="48" y="808" font-size="14" fill="white" text-anchor="middle" font-weight="bold">2</text>
+<text x="75" y="808" font-size="13" fill="#111827" text-anchor="start" font-weight="normal">CPOUT falls to CMP CLK falls (4 gates)</text>
+<text x="520" y="808" font-size="13" fill="#111827" text-anchor="start" font-weight="normal">736 ps</text>
+<text x="610" y="808" font-size="13" fill="#111827" text-anchor="start" font-weight="normal">databook: AND2 fall + NAND3 rise + BUF rise + INV fall</text>
+<text x="1080" y="808" font-size="13" fill="#111827" text-anchor="start" font-weight="normal">now</text>
+<circle cx="48" cy="829" r="12" fill="#475569"/>
+<text x="48" y="834" font-size="14" fill="white" text-anchor="middle" font-weight="bold">3</text>
+<text x="75" y="834" font-size="13" fill="#111827" text-anchor="start" font-weight="normal">comparator resets</text>
+<text x="520" y="834" font-size="13" fill="#111827" text-anchor="start" font-weight="normal">263 ps</text>
+<text x="610" y="834" font-size="13" fill="#111827" text-anchor="start" font-weight="normal">comparator pieces in Spectre</text>
+<text x="1080" y="834" font-size="13" fill="#111827" text-anchor="start" font-weight="normal">later</text>
+<circle cx="48" cy="855" r="12" fill="#ea580c"/>
+<text x="48" y="860" font-size="14" fill="white" text-anchor="middle" font-weight="bold">4</text>
+<text x="75" y="860" font-size="13" fill="#111827" text-anchor="start" font-weight="normal">CPOUT rises to CMP CLK rises (same 4 gates)</text>
+<text x="520" y="860" font-size="13" fill="#111827" text-anchor="start" font-weight="normal">783 ps</text>
+<text x="610" y="860" font-size="13" fill="#111827" text-anchor="start" font-weight="normal">databook: AND2 rise + NAND3 fall + BUF fall + INV rise</text>
+<text x="1080" y="860" font-size="13" fill="#111827" text-anchor="start" font-weight="normal">now</text>
+<circle cx="48" cy="881" r="12" fill="#2563eb"/>
+<text x="48" y="886" font-size="14" fill="white" text-anchor="middle" font-weight="bold">5</text>
+<text x="75" y="886" font-size="13" fill="#111827" text-anchor="start" font-weight="normal">CPOUT to CDAC switch gate (DFF pair + driver)</text>
+<text x="520" y="886" font-size="13" fill="#111827" text-anchor="start" font-weight="normal">511 ps</text>
+<text x="610" y="886" font-size="13" fill="#111827" text-anchor="start" font-weight="normal">databook, once Fig. 3.11 shows the gates</text>
+<text x="1080" y="886" font-size="13" fill="#111827" text-anchor="start" font-weight="normal">next</text>
+<circle cx="48" cy="907" r="12" fill="#2563eb"/>
+<text x="48" y="912" font-size="14" fill="white" text-anchor="middle" font-weight="bold">6</text>
+<text x="75" y="912" font-size="13" fill="#111827" text-anchor="start" font-weight="normal">CDAC step settles on the nodes</text>
+<text x="520" y="912" font-size="13" fill="#111827" text-anchor="start" font-weight="normal">window</text>
+<text x="610" y="912" font-size="13" fill="#111827" text-anchor="start" font-weight="normal">switch and capacitor in Spectre</text>
+<text x="1080" y="912" font-size="13" fill="#111827" text-anchor="start" font-weight="normal">later</text>
+<text x="30" y="954" font-size="14" fill="#111827" text-anchor="start" font-weight="bold">One bit cycle = 1 + 2 + 3 + 4 = 366 + 736 + 263 + 783 = 2148 ps (Wang). Zaan budget: about 1880 ps (D).</text>
+<text x="30" y="978" font-size="14" fill="#111827" text-anchor="start" font-weight="normal">Rule: 5 + 6 must be done within 2 + 3 + 4, so the nodes are settled when CMP CLK rises again. Wang: 1782 − 511 = 1271 ps left for 6 (D).</text>
+</svg>
