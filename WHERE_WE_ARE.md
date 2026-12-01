@@ -44,6 +44,13 @@ The same list with links to every page and script: workbench page Progress (firs
 - Flag for Zaan (D): with alpha = 1 the DAC equals the memory capacitance, so if the DAC capacitors arrive with a different common mode than the input, the final common mode lands halfway between the two. Not small. Check which common mode the DAC capacitors carry after precharge from the reservoir.
 - Option: precharge the DAC capacitors symmetric around V CM,in (costs a reference referred to V CM). Also feeds the comparator choice (offset against input common mode).
 
+## Flag (1 Dec): MOM matching may be far worse than the PDK Monte Carlo
+
+Reply from the analog team: MOM matches about 2x better than MIM at the same capacitance, not about 30x as our PDK Monte Carlo shows. PDK coefficients are optimistic (only device mismatch, no other effects); in their experience silicon offset is about 1.5x the simulation, so they design with 1.5 to 2x the PDK coefficient.
+- Consequence (D, formula B, C DAC 2.24 pF): 3 sigma DNL = 32 A C [LSB]; below 0.5 LSB needs A C <= 0.015 per sqrt(fF). With "MIM / 2, times 1.5 to 2" the CDAC fails (about 1.1 to 2.3 LSB): redundancy for matching (and calibration) is back on the table. The 18 Nov conclusion "redundancy not needed for matching" is at risk.
+- Memory cells: MOM would gain only about 6 dB of tones over MIM, not about 30 dB. With the margin, MIM tones rise 3.5 to 6 dB. Digital read-slot calibration stays the robust route.
+- To settle: ask whether the PDK MOM mismatch model is based on silicon; find measured MOM matching in literature; until then design the CDAC so that both cases work.
+
 ## Plan from 1 Dec: redundancy for settling, yes or no (top down)
 
 Question reframed: is the time per decision limited by the comparator or by the DAC settling? Settling can be bought with switch size (tau = R on C), at the price of injection, parasitic C and driver; the comparator cannot (noise, time and power are tied). Redundancy is the alternative to a too expensive switch.
