@@ -51,6 +51,11 @@ Reply from the analog team: MOM matches about 2x better than MIM at the same cap
 - Memory cells: MOM would gain only about 6 dB of tones over MIM, not about 30 dB. With the margin, MIM tones rise 3.5 to 6 dB. Digital read-slot calibration stays the robust route.
 - To settle: ask whether the PDK MOM mismatch model is based on silicon; find measured MOM matching in literature; until then design the CDAC so that both cases work.
 
+## Now (1 Dec): timing plan in `TIMING_PLAN.md`
+
+The plan below is worked out in `TIMING_PLAN.md`: the map of every event in 25 ns with sources, and small Cadence pieces instead of the full comparator (Frowin).
+Flag (D, from Wang Table 3.3, p. 31): Wang's "one bit cycle" 1.78 ns leaves out the decision time; the full loop is 2.15 ns post-layout. 13 cycles then take 28.5 ns, not 23.7 ns. Allowed: 1.88 ns per cycle (13 cycles), 1.75 ns (14 cycles).
+
 ## Plan from 1 Dec: redundancy for settling, yes or no (top down)
 
 Question reframed: is the time per decision limited by the comparator or by the DAC settling? Settling can be bought with switch size (tau = R on C), at the price of injection, parasitic C and driver; the comparator cannot (noise, time and power are tied). Redundancy is the alternative to a too expensive switch.
