@@ -59,6 +59,7 @@ Reply from the analog team: MOM matches about 2x better than MIM at the same cap
 
 1. Does the CDAC still work with the real matching? MATLAB steps 5, 7b and 8 with the foundry's baseline and worst-case MOM coefficient (values local). Decide baseline or worst case (worst case if it costs little).
 2. How many decisions fit in 25 ns? Set by the comparator plus the clock gates. Rough (D, comparator from Wang): typical about 16 decisions, slow about 11 (+1 offset). Then 12 or 13, and whether the ½ LSB steps are worth their decisions.
+   - After the MATLAB redo (owner, 2 Dec): the blue path down to gate level, one problem per session, at an easy pace: (1) bus inverter and DFF clocked by the decision, (2) the window (clock gate: D and EN), (3) CP and CN to the switch driver, (4) the handover (EN closes, δ opens the next stage during the reset). Then its delay (number 5) in Cadence with standard cells, which replaces Wang's 511 ps in the settling window.
 3. Where are the bits combined and corrected? On chip (adder, LUT in OTP) or raw 12 to 13 bits off chip; what the IQ demodulator takes. After 1 and 2.
 
 - Before the architecture review (about 12 Dec, Smart Ultrasound group): test options (where and why); one page of decisions and open questions; ask whether on-chip calibration is wanted as a thesis block.
