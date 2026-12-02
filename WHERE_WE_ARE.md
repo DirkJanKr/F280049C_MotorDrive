@@ -55,7 +55,13 @@ Reply from the analog team: MOM matches about 2x better than MIM at the same cap
 
 - [ ] Block 1, Cadence set up: testbench in TB_analog (`tb_sar_clkpath`), the chip's 1.8 V standard cell library, the four schematic fixes, check and save clean. Done when the netlist shows the right supply nets.
 - [x] Block 2, first simulation: testbench `TB_zaan_digital / TB_sub_ana_rx_adc_logic` works (gate delays add up, corner verified, tt and ss 85 °C measured; numbers kept local, NDA). Databook typical agrees with the simulation; the databook slow folder is harsher than ss 85 °C 1.8 V (parking list: its operating conditions). Design uses the simulation.
-- [ ] Block 3, every transition: orange loop edge by edge from the waveforms; blue loop from Wang Fig. 3.11 and Chen Fig. 5.9. Done when one bit cycle can be told without notes.
+- [ ] Block 3, every transition: orange loop edge by edge from the waveforms (done, five nodes plotted); blue loop from Wang Fig. 3.11 and Chen Fig. 5.9 (to send). Done when one bit cycle can be told without notes.
+- Learned this morning: Chen Fig. 5.10 puts an inverter between each latch node (Out) and CPout, so CPout loads are ordinary chain sizing; CLK_CP drives M9, M7, M8 and the inverter for M12 (estimate 20 to 35 fF, D with placeholder sizes); noise sets C Di, small Out is a pure win; drive strength: about 4 times its own input per stage is fastest.
+- [ ] Block 3b, experiments in the testbench (ss 85 °C, numbers 2 and 4 each time):
+  - [ ] E1 realistic CPout: pulse, INV X1 (comparator output inverter), CPout with AND2, INV X1 (DFF array stand-in) and 5 fF wire
+  - [ ] E2 CMP CLK load 20, 35, 50 fF against driver INV X2, X4, X8
+  - [ ] E3 X0 instead of X1 on CPout (if time)
+  - [ ] E4 AND2 output on NAND3 A1 instead of A3 (if time)
 - [ ] Block 4, comparator speed against noise (paper): noise fixes C Di (Razavi eq. 15), speed costs tail current; Wang 188 µV to 100 µV needs C Di x 3.5 (D). Done when it fits in two sentences.
 - Only if done: clock path version B (NAND4 + INV X8).
 - Parking list: outer controller, offset calibration stage, StrongARM or double-tail, CPOUT polarity (Fig. 3.9), blue path sizing, slow 125 °C corner.
