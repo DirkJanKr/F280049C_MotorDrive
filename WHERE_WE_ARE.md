@@ -27,6 +27,7 @@ The same list with links to every page and script: workbench page Progress (firs
 - 27 Nov: workbench and MATLAB now use A C = 0.0103 for the MOM CDAC (U, stand-in, not the PDK value) and 0.0499 for MIM memory cells.
   Step 5: binary σ DNL 0.11 LSB, no missing codes, binary needs only 1.0 pF. Step 7b: still 12 decisions down to 3.2 τ.
   Redundancy now pays for: settling time (conversion 8 to 38 % shorter than binary, for r = 10 to 2), absorbing up to about 5 mV raw comparator offset (binary 0.98 mV), cheaper early decisions.
+  Flag (2 Dec): the 8 to 38 % assumes settling in series after each decision (time table). In Chen's asynchronous loop the settling overlaps the clock path (window = numbers 2 + 3 + 4 - 5); as long as it fits the window, redundancy shortens nothing. It then shrinks the CDAC switch (about half the width for the largest step), and every extra decision costs a whole bit cycle.
   Shrinking MOM memory cells: bottleneck is fixed charge per cell (switch injection, placeholder 0.16 fC) and the second rounding (smaller CDAC units); power barely drops.
 
 ## Parked (27 Nov, pick up later)
@@ -50,6 +51,9 @@ Reply from the analog team: MOM matches about 2x better than MIM at the same cap
 - Consequence (D, formula B, C DAC 2.24 pF): 3 sigma DNL = 32 A C [LSB]; below 0.5 LSB needs A C <= 0.015 per sqrt(fF). With "MIM / 2, times 1.5 to 2" the CDAC fails (about 1.1 to 2.3 LSB): redundancy for matching (and calibration) is back on the table. The 18 Nov conclusion "redundancy not needed for matching" is at risk.
 - Memory cells: MOM would gain only about 6 dB of tones over MIM, not about 30 dB. With the margin, MIM tones rise 3.5 to 6 dB. Digital read-slot calibration stays the robust route.
 - To settle: ask whether the PDK MOM mismatch model is based on silicon; find measured MOM matching in literature; until then design the CDAC so that both cases work.
+- Answer (2 Dec, from the foundry via the team): the MOM mismatch model is predictive, not based on silicon, and considered very ideal (hence the 30x); the MIM model is based on silicon. The foundry advises a baseline and a worst-case MOM coefficient (values in local-data, NDA). At the same capacitance MOM then matches between about 2x better (baseline) and 1.5x worse (worst case) than MIM, and needs more area. Agrees with Xiaohan's experience.
+- Decision (U, 2 Dec): keep redundancy and calibration in the CDAC; memory capacitors stay MIM.
+- Workbench check (D, workbench estimate, not yet trusted): binary fails the DNL at both coefficients; w_design still leaves room at every decision (longest wait about 3.3 tau at baseline, 4.3 tau at worst case, was 3.2). To do: put the advised coefficients in values.js and zaan_constants.m locally (NDA) and rerun MATLAB steps 5, 7b and 8.
 
 ## Today (2 Dec): one block at a time, side ideas to the parking list
 

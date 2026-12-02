@@ -74,7 +74,7 @@ cockpit, progress, system, balance, budget, power, why, redundancy, sar, levels,
 
 ## Decided (owner)
 
-alpha = 1 (V REF 0.5 V); Guo reservoir reference, V REF external; C M 280 fF start value (A); no MOS CDAC; external calibration with LUT (review 18 Nov). Comparator offset: background calibration as Chen 2018 (extra comparison and charge pump), decided 23 Nov. ENOB below 9.5 accepted; the new target is not set. CDAC in MOM (A C 0.0103, stand-in), memory cells in MIM (27 Nov).
+alpha = 1 (V REF 0.5 V); Guo reservoir reference, V REF external; C M 280 fF start value (A); no MOS CDAC; external calibration with LUT (review 18 Nov). Comparator offset: background calibration as Chen 2018 (extra comparison and charge pump), decided 23 Nov. ENOB below 9.5 accepted; the new target is not set. CDAC in MOM, memory cells in MIM (27 Nov). The MOM A C 0.0103 was a stand-in and is outdated: the foundry says the MOM model is not silicon-based and advises a baseline and a worst-case coefficient (2 Dec, values local, NDA). Redundancy and calibration stay in the CDAC (2 Dec).
 
 ## Open decisions (owner's, not decided)
 
