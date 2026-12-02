@@ -54,7 +54,7 @@ Reply from the analog team: MOM matches about 2x better than MIM at the same cap
 ## Today (2 Dec): one block at a time, side ideas to the parking list
 
 - [ ] Block 1, Cadence set up: testbench in TB_analog (`tb_sar_clkpath`), the chip's 1.8 V standard cell library, the four schematic fixes, check and save clean. Done when the netlist shows the right supply nets.
-- [ ] Block 2, first simulation: slow 85 °C, number 2 (cp falling to clk falling) against the hand result 738 ps; then number 4 and the typical corner. Done when number 2 matches.
+- [x] Block 2, first simulation: testbench `TB_zaan_digital / TB_sub_ana_rx_adc_logic` works (gate delays add up, corner verified, tt and ss 85 °C measured; numbers kept local, NDA). Databook typical agrees with the simulation; the databook slow folder is harsher than ss 85 °C 1.8 V (parking list: its operating conditions). Design uses the simulation.
 - [ ] Block 3, every transition: orange loop edge by edge from the waveforms; blue loop from Wang Fig. 3.11 and Chen Fig. 5.9. Done when one bit cycle can be told without notes.
 - [ ] Block 4, comparator speed against noise (paper): noise fixes C Di (Razavi eq. 15), speed costs tail current; Wang 188 µV to 100 µV needs C Di x 3.5 (D). Done when it fits in two sentences.
 - Only if done: clock path version B (NAND4 + INV X8).
