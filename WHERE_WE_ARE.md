@@ -51,6 +51,15 @@ Reply from the analog team: MOM matches about 2x better than MIM at the same cap
 - Memory cells: MOM would gain only about 6 dB of tones over MIM, not about 30 dB. With the margin, MIM tones rise 3.5 to 6 dB. Digital read-slot calibration stays the robust route.
 - To settle: ask whether the PDK MOM mismatch model is based on silicon; find measured MOM matching in literature; until then design the CDAC so that both cases work.
 
+## Today (2 Dec): one block at a time, side ideas to the parking list
+
+- [ ] Block 1, Cadence set up: testbench in TB_analog (`tb_sar_clkpath`), the chip's 1.8 V standard cell library, the four schematic fixes, check and save clean. Done when the netlist shows the right supply nets.
+- [ ] Block 2, first simulation: slow 85 °C, number 2 (cp falling to clk falling) against the hand result 738 ps; then number 4 and the typical corner. Done when number 2 matches.
+- [ ] Block 3, every transition: orange loop edge by edge from the waveforms; blue loop from Wang Fig. 3.11 and Chen Fig. 5.9. Done when one bit cycle can be told without notes.
+- [ ] Block 4, comparator speed against noise (paper): noise fixes C Di (Razavi eq. 15), speed costs tail current; Wang 188 µV to 100 µV needs C Di x 3.5 (D). Done when it fits in two sentences.
+- Only if done: clock path version B (NAND4 + INV X8).
+- Parking list: outer controller, offset calibration stage, StrongARM or double-tail, CPOUT polarity (Fig. 3.9), blue path sizing, slow 125 °C corner.
+
 ## Now (1 Dec): timing plan in `TIMING_PLAN.md`
 
 The plan below is worked out in `TIMING_PLAN.md`: the map of every event in 25 ns with sources, and small Cadence pieces instead of the full comparator (Frowin).
