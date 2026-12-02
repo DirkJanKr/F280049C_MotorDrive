@@ -84,6 +84,7 @@ export const SEED = [
 
   num('vos', 'comparator', 'Offset before calibration (example; Monte Carlo sigma from Cadence)', 1, 'mV', 1e-3, 'V', [0, 10, 0.1], 'A', 'example'),
   num('vosCal', 'comparator', 'Offset left after calibration', 0.15, 'mV', 1e-3, 'V', [0, 2, 0.01], 'S', 'Malki 2014, p. 1174: calibrated to within 0.15 mV', 'Chen 2018 (p. 3058) calibrates in the background but gives no value'),
+  choice('offsetSlot', 'comparator', 'Offset comparison', 'every conversion', ['every conversion', 'during transmit only'], 'U', '23 Nov: background calibration as Chen 2018, one extra comparison per conversion (p. 118)', 'the ADC is idle during transmit; the offset loop can run there back to back'),
   num('compNoise', 'comparator', 'Comparator input noise', 0.05, 'mV rms', 1e-3, 'V', [0, 0.5, 0.005], 'A', 'estimate; Chen 2018 gives no value; Malki 2014 (p. 1181, 40 nm) simulates 0.11 mV for the low-noise comparator'),
 
   num('tComp', 'comparator', 'Comparator delay at 1 LSB input (Cadence)', null, 'ns', 1e-9, 's', [0.05, 3, 0.01], 'A', 'not measured yet: delay testbench'),

@@ -18,7 +18,7 @@ export const OUT_BITS = [10];
 
 /** Conversion time in the self-timed loop (Timing page): read, short and reset + (decisions + 1 offset comparison) x bit cycle, at typical (median) and at the slow corner (late). */
 function timeOf(d, P) {
-  const one = (k) => asyncCycle({ t1: P.t1Dec, t2: P.t2Down, t3: P.t3Reset, t4: P.t4Up, t5: P.t5Blue, over: P.tOver, period: 1 / P.fs, k }).conversion(d.decisions);
+  const one = (k) => asyncCycle({ t1: P.t1Dec, t2: P.t2Down, t3: P.t3Reset, t4: P.t4Up, t5: P.t5Blue, over: P.tOver, period: 1 / P.fs, k, offsetCmp: P.offsetCmp }).conversion(d.decisions);
   return { median: one(1), late: one(P.kSlow) };
 }
 

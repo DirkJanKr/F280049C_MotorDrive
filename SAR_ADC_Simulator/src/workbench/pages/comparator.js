@@ -5,7 +5,6 @@
 import { card, fill, explain, readouts, eng, num, esc } from '../kit.js';
 import { enobFromCharge } from '../budget.js';
 import { K_B } from '../../zaan/model/noise.js';
-import { mainCase } from './timing.js';
 
 /** Largest offset left after calibration that every decision still absorbs (MATLAB step 7f): need incl. mismatch, settling and margin. */
 export function offsetLimit(ctx) {
@@ -66,18 +65,20 @@ export const page = {
     const vAllowed = comp.maxAlone / cEnd;
     const vosMax = offsetLimit(ctx);
     const kickMax = (P.decMargin || 0) * d.qLsb;
-    const k = mainCase(ctx);
-    const per = k.perCycle;
-    const compTime = P.tComp != null ? P.tComp + (P.tLogic || 0) : null;
+    const nCmp = d.decisions + (P.offsetCmp ? 1 : 0);
+    const cycleNeed = (1 / P.fs - P.tOver) / nCmp;
+    const cmpMax = cycleNeed - (P.t2Down + P.t4Up);
+    const cmpNow = P.t1Dec + P.t3Reset;
+    const cmpMaxTxt = cmpMax > 0 ? `${eng(cmpMax, 's')} at most` : 'none left: the clock path alone is too long';
     fill('cpRo', readouts([
       ['Smallest input, last decision', eng(vLsbEnd, 'V'), `1 LSB = ${num(d.qLsb * 1e15, 3)} fC on ${eng(cEnd, 'F')}; first decision ${eng(vLsbFirst, 'V')}`],
       ['Noise allowed', vAllowed > 0 ? eng(vAllowed, 'V') + ' rms' : 'aim out of reach', vAllowed > 0 ? `for ENOB ${num(P.enobAim, 1)} with every other line as it is; set: ${eng(P.compNoise, 'V')}` : `ceiling ${num(enobAtNoise(ctx, 0), 2)} bit without comparator noise, below the aim ${num(P.enobAim, 1)}; the table below shows the trade`, vAllowed > 0 ? '' : 'warn'],
       ['Offset after calibration, at most', eng(vosMax, 'V'), `every decision with tolerance still absorbs it (MATLAB 7f); set: ${eng(P.vosCal, 'V')}`, P.vosCal <= vosMax ? '' : 'bad'],
-      ['Time per decision for comparator and logic', eng(per, 's'), `${k.cycles} cycles in one period, Timing page`],
+      ['Decide and reset (1 + 3), at most', cmpMax > 0 ? eng(cmpMax, 's') : 'none', `bit cycle ${eng(cycleNeed, 's')} for ${nCmp} comparisons, minus the clock path 2 + 4 (${eng(P.t2Down + P.t4Up, 's')}); set: ${eng(cmpNow, 's')}`, cmpNow <= cmpMax ? '' : 'bad'],
     ]));
     const rows = [
       row(['Input noise', vAllowed > 0 ? eng(vAllowed, 'V') + ' rms at most (ENOB aim)' : `the aim of ${num(P.enobAim, 1)} bit is out of reach even without comparator noise (ceiling ${num(enobAtNoise(ctx, 0), 2)} bit); choose from the table below`, P.compNoise != null ? eng(P.compNoise, 'V') + ' rms (value set)' : '', state(P.compNoise <= vAllowed, P.compNoise == null), 'steps 7h, 8; Noise budget']),
-      row(['Delay at 1 LSB input, plus logic', `${eng(per, 's')} per decision`, compTime != null ? `${eng(P.tComp, 's')} + ${eng(P.tLogic || 0, 's')} logic` : '', state(compTime != null && compTime <= per, compTime == null), 'Timing page']),
+      row(['Decide and reset (1 + 3), typical', cmpMaxTxt, `${eng(P.t1Dec, 's')} + ${eng(P.t3Reset, 's')}`, state(cmpNow <= cmpMax, false), 'Timing page']),
       row(['Regeneration time constant τ reg', 'sets how fast small inputs resolve', P.tauReg != null ? eng(P.tauReg, 's') : '', P.tauReg != null ? `${eng(P.tauReg * Math.log(vLsbEnd / Math.max(P.compNoise / 10, 1e-9)), 's')} extra for a hard decision (input σ / 10)` : '<span class="dim">not measured yet</span>', 'delay against ln(input)']),
       row(['Offset left after calibration', `${eng(vosMax, 'V')} at most`, eng(P.vosCal, 'V'), state(P.vosCal <= vosMax, false), 'step 7f; Offset page']),
       row(['Offset calibration range', `≥ 3σ of the raw offset = ${eng(3 * P.vos, 'V')}`, P.calRange != null ? eng(P.calRange, 'V') : '', state(P.calRange != null && P.calRange >= 3 * P.vos, P.calRange == null), 'Chen 2018 background loop (decided 23 Nov)']),

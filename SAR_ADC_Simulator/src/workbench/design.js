@@ -55,7 +55,7 @@ export function modelParams(values) {
     vos: g('vos'), vosCal: g('vosCal'), compNoise: g('compNoise'), nTau: g('nTau'), minWait: g('minWait') ?? 0, lastSettle: g('lastSettle') ?? 0.1, gainMargin: g('gainMargin') ?? 0, decMargin: g('decMargin') ?? 0, cellQ: g('cellQ') ?? 0, tComp: g('tComp'), tauReg: g('tauReg'), kick: g('kick'), vinCm: g('vinCm'), calRange: g('calRange'), ibias: g('ibias'), gmId: g('gmId'), cload: g('cload'), vfinal: g('vfinal'),
     iqTaps: g('iqTaps'), iqDecim: g('iqDecim'), iqCut: g('iqCut'), iqTest: g('iqTest'), ron: g('ron'), swMode: g('swSize') === 'one pair per unit capacitor' ? 'unit' : 'same', tSample: g('tSample'), tauDac: g('tauDac'), tLogic: g('tLogic'), temperature: g('temperature'), jitter: g('jitter'), chips: g('chips'), seed: g('seed'),
     tIntShare: g('tIntShare'), rsvRatio: g('rsvRatio'), vdd: g('vdd'), chipW: g('chipW'), chipH: g('chipH'),
-    momCase: g('momCase'), t1Dec: g('t1Dec'), t2Down: g('t2Down'), t3Reset: g('t3Reset'), t4Up: g('t4Up'), t5Blue: g('t5Blue'), tOver: g('tOver'), kSlow: g('kSlow'), ronW: g('ronW'),
+    momCase: g('momCase'), t1Dec: g('t1Dec'), t2Down: g('t2Down'), t3Reset: g('t3Reset'), t4Up: g('t4Up'), t5Blue: g('t5Blue'), tOver: g('tOver'), kSlow: g('kSlow'), ronW: g('ronW'), offsetCmp: g('offsetSlot') !== 'during transmit only',
   };
 }
 

@@ -11,7 +11,7 @@ import { formulaHtml } from './formulas.js';
 import { page as beamformer } from './pages/beamformer.js';
 import { page as sar } from './pages/sar.js';
 import { page as mismatch } from './pages/mismatch.js';
-import { page as timing, mainCase } from './pages/timing.js';
+import { page as timing, bitCycle } from './pages/timing.js';
 import { page as logic } from './pages/logic.js';
 import { page as valuesPage } from './pages/values.js';
 import { page as iqPage } from './pages/iq.js';
@@ -30,6 +30,7 @@ import { page as progressPage } from './pages/progress.js';
 import { page as comparatorPage } from './pages/comparator.js';
 import { page as tonesPage } from './pages/tones.js';
 import { page as cockpitPage } from './pages/cockpit.js';
+import { page as leversPage } from './pages/levers.js';
 import { page as whyPage } from './pages/why.js';
 
 /** Several pages behind one entry of the rail, as tabs. The address of a tab is the id of its page. */
@@ -48,6 +49,7 @@ function tabs(id, title, subs) {
 }
 const PAGES = [
   cockpitPage,
+  leversPage,
   progressPage,
   system,
   balancePage,
@@ -60,7 +62,7 @@ const PAGES = [
 ];
 // The rail: pages grouped, the blocks in the order the signal passes them. checks: ids whose state marks the page.
 const NAV = [
-  ['Overview', [['cockpit', []], ['progress', []], ['system', []]]],
+  ['Overview', [['cockpit', []], ['levers', []], ['progress', []], ['system', []]]],
   ['Now: CDAC and matching', [['balance', []], ['g-mismatch', []], ['g-sar', ['cover', 'tol', 'small', 'dec']], ['offset', []]]],
   ['Now: time', [['g-timing', []], ['comparator', []]]],
   ['Error budget', [['g-budget', ['enob']]]],
@@ -96,7 +98,7 @@ function summary() {
     [NAME.cdac, eng(d.cdac, 'F'), 'sar'],
     ['memory cell', eng(d.cm, 'F'), 'sar'],
     ['capacitor area', `${num(c.areaTotal * 1e6, 3)} mm²`, 'mismatch'],
-    ['time per decision', eng(mainCase(c).perCycle, 's'), 'timing', { fits: 'ok', marginal: 'warn', 'not shown': 'bad' }[mainCase(c).verdict]],
+    ['decisions fit typ / slow', `${bitCycle(c).decisions} / ${bitCycle(c, true).decisions}`, 'timing', bitCycle(c, true).decisions >= d.decisions ? '' : bitCycle(c).decisions >= d.decisions ? 'warn' : 'bad'],
   ];
   $('summary').innerHTML = items.map(([k, v, go, cls]) => `<a class="sm ${cls || ''}" href="#${go}" title="${esc(cls === 'bad' || cls === 'warn' ? (c.checks.find((x) => x.go === go && x.state !== 'ok')?.why || '').replace(/<[^>]+>/g, '') : '')}"><span>${esc(k)}</span><b>${esc(v)}</b></a>`).join('');
 }

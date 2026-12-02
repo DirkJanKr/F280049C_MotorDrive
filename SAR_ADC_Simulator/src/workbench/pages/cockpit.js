@@ -8,7 +8,7 @@
 
 import { fill, readouts, explain, eng, num, esc, statusChip } from '../kit.js';
 import { design } from '../design.js';
-import { mainCase } from './timing.js';
+import { bitCycle } from './timing.js';
 
 const KEYS = ['cellQ', 'compNoise', 'vosCal', 'cpar', 'aMom', 'pairSigma', 'cm', 'nTau', 'tComp', 'jitter', 'kick', 'tLogic'];
 let sens = null;
@@ -24,7 +24,7 @@ function scenario(store, id, factor) {
   return design(vals, store.ui);
 }
 
-const reading = (c) => ({ enob: c.budget.enob, t: mainCase(c).perCycle, fails: c.checks.filter((k) => k.state === 'bad').length });
+const reading = (c) => ({ enob: c.budget.enob, t: bitCycle(c).conversion(c.d.decisions), fails: c.checks.filter((k) => k.state === 'bad').length });
 
 export const page = {
   id: 'cockpit',
@@ -71,12 +71,12 @@ export const page = {
   },
   update(store, ctx) {
     const { P, d, budget } = ctx;
-    const mc = mainCase(ctx);
+    const T = 1 / P.fs, bc = bitCycle(ctx), bs = bitCycle(ctx, true), conv = bc.conversion(d.decisions), convS = bs.conversion(d.decisions);
     const fails = ctx.checks.filter((k) => k.state === 'bad'), warns = ctx.checks.filter((k) => k.state === 'warn');
     fill('ckRead', readouts([
       ['ENOB, noise budget', `${num(budget.enob, 2)}`, `aim ${num(P.enobAim, 1)}`, budget.ok ? 'ok' : 'bad', null],
       ['Checks', fails.length ? `${fails.length} fail` : warns.length ? `${warns.length} to look at` : 'all pass', `${ctx.checks.length} checks`, fails.length ? 'bad' : warns.length ? 'warn' : 'ok'],
-      ['Time per decision', eng(mc.perCycle, 's'), mc.verdict, { fits: 'ok', marginal: 'warn' }[mc.verdict] || 'bad'],
+      ['Conversion typ / slow', `${num(conv * 1e9, 1)} / ${num(convS * 1e9, 1)} ns`, `${bc.decisions} / ${bs.decisions} decisions fit in ${eng(T, 's')}`, convS <= T ? 'ok' : conv <= T ? 'warn' : 'bad'],
       ['Decisions', `${d.decisions}`, `weights ${d.weights.slice(0, 4).map((w) => num(w, 0)).join(' ')} …`],
       ['1 LSB', eng(d.qLsb, 'C'), `C DAC ${eng(d.cdac, 'F')}`],
       ['Capacitors', `${store.values.find((v) => v.id === 'capCdac')?.value} CDAC`, `memory cells ${store.values.find((v) => v.id === 'capMem')?.value}, ${eng(d.cm, 'F')}`],
@@ -103,8 +103,8 @@ export const page = {
       return `<div class="bar">${seg(dl, 'lo')}${seg(dh, 'hi')}<span class="mid"></span></div>`;
     };
     fill('ckSens', `<div class="sens"><span class="sh2">value</span><span class="sh2">status</span><span class="sh2">ENOB change: ½ × (blue), 2 × (amber)</span><span class="sh2">time / decision</span>
-      ${sens.rows.map((r) => { const v = store.values.find((x) => x.id === r.id); const de = (x) => x.enob - sens.base.enob; return `<span>${esc(v.label)}</span><span>${statusChip(v.status)}</span>${bar(de(r.lo), de(r.hi))}<span class="num">${num((r.lo.t - sens.base.t) * 1e12, 0)} / ${num((r.hi.t - sens.base.t) * 1e12, 0)} ps</span>`; }).join('')}</div>`,
-    `Base: ENOB ${num(sens.base.enob, 2)}, ${eng(sens.base.t, 's')} per decision. Bars span ±${num(maxE, 2)} bit. Ordered by total effect. Rerun after changing values.`);
+      ${sens.rows.map((r) => { const v = store.values.find((x) => x.id === r.id); const de = (x) => x.enob - sens.base.enob; return `<span>${esc(v.label)}</span><span>${statusChip(v.status)}</span>${bar(de(r.lo), de(r.hi))}<span class="num">${num((r.lo.t - sens.base.t) * 1e9, 1)} / ${num((r.hi.t - sens.base.t) * 1e9, 1)} ns</span>`; }).join('')}</div>`,
+    `Base: ENOB ${num(sens.base.enob, 2)}, conversion ${eng(sens.base.t, 's')}. Bars span ±${num(maxE, 2)} bit. Ordered by total effect. Rerun after changing values.`);
   },
 };
 

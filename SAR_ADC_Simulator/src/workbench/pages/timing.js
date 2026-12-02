@@ -37,7 +37,7 @@ function allowOf(ctx) {
 /** The asynchronous bit cycle with numbers 1 to 5 from the side panel, at typical (k = 1) or at the slow corner (k = slow factor). */
 export function bitCycle(ctx, slow = false) {
   const P = ctx.P;
-  return asyncCycle({ t1: P.t1Dec, t2: P.t2Down, t3: P.t3Reset, t4: P.t4Up, t5: P.t5Blue, over: P.tOver, period: 1 / P.fs, k: slow ? P.kSlow : 1, offsetCmp: true });
+  return asyncCycle({ t1: P.t1Dec, t2: P.t2Down, t3: P.t3Reset, t4: P.t4Up, t5: P.t5Blue, over: P.tOver, period: 1 / P.fs, k: slow ? P.kSlow : 1, offsetCmp: P.offsetCmp });
 }
 
 const caseName = (k) => `${k.decisions} decisions${k.offsetCmp ? ' + offset comparison' : ''}`;

@@ -134,8 +134,10 @@ p.cap:empty { display: none; }
 .ro.ok .rv { color: var(--ok); } .ro.bad .rv { color: var(--bad); } .ro.warn .rv { color: var(--warn); }
 .side .ros { grid-template-columns: 1fr 1fr; }
 .side .ro { padding: 6px 9px; } .side .rv { font-size: 16px; }
-.explain { background: color-mix(in srgb, var(--brand) 8%, var(--panel)); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
-.explain h3 { margin: 0 0 6px; font-size: 15.5px; color: var(--brand); }
+.explain { background: color-mix(in srgb, var(--brand) 8%, var(--panel)); border: 1px solid var(--line); border-radius: 10px; padding: 8px 16px; }
+.explain summary { cursor: pointer; font-weight: 600; font-size: 14.5px; color: var(--brand); }
+.explain[open] summary { margin-bottom: 6px; }
+.kl[title] label, .kl[title] > span { cursor: help; }
 .explain p { margin: 6px 0; max-width: 72ch; }
 .warnbox { border: 1px solid var(--warn); color: var(--warn); border-radius: 8px; padding: 8px 12px; font-size: 13.5px; }
 .cv { width: 100%; display: block; background: var(--bg); border-radius: 8px; border: 1px solid var(--line); }
@@ -475,7 +477,7 @@ section.pg-now { border-left: 3px solid var(--an, #1565c0); }
 .lead { border-left: 3px solid var(--trace); }
 .lead .la { color: var(--trace); }
 .explain { background: var(--panel2); }
-.explain h3 { color: var(--ink); }
+.explain summary { color: var(--ink); }
 .seg button, .mini, .kv input, .sel { border-radius: 4px; }
 .mini.primary { background: var(--trace); border-color: var(--trace); color: var(--brand); }
 .seg button.on { color: var(--trace); border-color: var(--trace); background: color-mix(in srgb, var(--trace) 12%, transparent); }
@@ -497,3 +499,5 @@ section.pg-now { border-left: 3px solid var(--an, #1565c0); }
 .side .eff { font-size: 12px; color: var(--ink); margin: -2px 0 10px; line-height: 1.35; border-left: 2px solid var(--trace); padding-left: 7px; }
 /* 2 Dec: cards removed for now (decided values, checks done once, plans dropped); delete a line to bring one back */
 .card:has(#blAlpha), .card:has(#blPhi), .card:has(#blChen), .card:has(#bgSweep), .card:has(#cmTab), .card:has(#spiceCmp), .card:has(#lmsMu), .card:has(#osRab), .card:has(#rdMax) { display: none; }
+
+.tbl td.lvn { min-width: 230px; }

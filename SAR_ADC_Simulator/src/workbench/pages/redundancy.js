@@ -16,6 +16,7 @@ import { residualEstimate } from '../residual.js';
 import { changed } from '../store.js';
 import { stepsFromList } from '../weights.js';
 import { buildWeights, builderConstants } from '../../zaan/model/weightBuilder.js';
+import { asyncCycle } from '../../zaan/model/timingBudget.js';
 
 /**
  * Search for the weight list with the highest ENOB at a 10-bit output.
@@ -105,7 +106,8 @@ export const page = {
   update(store, ctx) {
     fill('rdNow', `<p style="font:600 16px var(--mono);margin:2px 0 6px">${ctx.d.weights.map((x) => num(x, 2)).join(' &nbsp; ')}</p><p class="cap">In LSB, largest first. ${ctx.d.decisions} decisions; ${store.ui.weightMode === 'custom' ? 'a typed or searched list' : `generated from first step ${ctx.P.topUnits} units and radix ${num(ctx.P.radix, 2)}`}. Budget ENOB with these weights: <b>${num(ctx.budget.enob, 2)}</b>. Every page uses this list.</p>`);
     const { P, d } = ctx;
-    const tDecOf = (n) => ((1 / P.fs) * 0.78) / (n + 1);
+    const loop = asyncCycle({ t1: P.t1Dec, t2: P.t2Down, t3: P.t3Reset, t4: P.t4Up, t5: P.t5Blue, over: P.tOver, period: 1 / P.fs, offsetCmp: P.offsetCmp });
+    const tDecOf = (n) => loop.conversion(n);
     const rows = SETS.map(([name, o]) => [name, designCdac(P, P.memCells, buildSteps({ ...o, halvingOn: true }))]);
     rows.push(['present weights', d]);
     const bin = rows[0][1];
@@ -118,10 +120,10 @@ export const page = {
     const tr = rows.map(([name, x]) => {
       const f = x.sumW / bin.sumW;
       const td = tDecOf(x.decisions);
-      return `<tr><td>${esc(name)}</td><td class="num wrap">${x.weights.map((w) => num(w, 1)).join(' ')}</td><td class="num">${x.decisions}</td><td class="num">${num(x.sumW, 1)}</td><td class="num">${num(x.cover.overrange * 100, 1)} %</td><td class="num">${eng(x.cdacEff, 'F')} (× ${num(f, 3)})</td><td class="num">${eng(P.vref * f, 'V')}</td><td class="num">${num(x.alpha, 3)}</td><td class="num">${num(Math.min(...x.tol.slice(0, -1)), 1)}</td><td class="num ${td < 1.5e-9 ? 'badc' : ''}">${eng(td, 's')}</td></tr>`;
+      return `<tr><td>${esc(name)}</td><td class="num wrap">${x.weights.map((w) => num(w, 1)).join(' ')}</td><td class="num">${x.decisions}</td><td class="num">${num(x.sumW, 1)}</td><td class="num">${num(x.cover.overrange * 100, 1)} %</td><td class="num">${eng(x.cdacEff, 'F')} (× ${num(f, 3)})</td><td class="num">${eng(P.vref * f, 'V')}</td><td class="num">${num(x.alpha, 3)}</td><td class="num">${num(Math.min(...x.tol.slice(0, -1)), 1)}</td><td class="num ${td > 1 / P.fs ? 'badc' : ''}">${eng(td, 's')}</td></tr>`;
     }).join('');
-    fill('rdTab', `<div class="tablewrap"><table class="tbl"><thead><tr><th>List</th><th>Weights [LSB]</th><th>Decisions</th><th>Σw</th><th>Overrange</th><th>C DAC charge carrying, at V REF = ${eng(P.vref, 'V')}</th><th>or V REF at the C DAC of the binary array</th><th>alpha with these weights</th><th>Smallest tolerance [LSB]</th><th>Time per decision</th></tr></thead><tbody>${tr}</tbody></table></div>`,
-      `C DAC is the capacitance that carries reference charge; the halving capacitors start empty. Time per decision: 78 % of the ${eng(1 / P.fs, 's')} period shared by the decisions and the offset-calibration comparison (the rest is charge redistribution and reset, read off Chen Fig. 4(b), an assumption); Chen has 2.4 ns. Red: below 1.5 ns, which is my assumption for what 0.18 µm logic and a comparator can do, not a paper value.`);
+    fill('rdTab', `<div class="tablewrap"><table class="tbl"><thead><tr><th>List</th><th>Weights [LSB]</th><th>Decisions</th><th>Σw</th><th>Overrange</th><th>C DAC charge carrying, at V REF = ${eng(P.vref, 'V')}</th><th>or V REF at the C DAC of the binary array</th><th>alpha with these weights</th><th>Smallest tolerance [LSB]</th><th>Conversion, typical</th></tr></thead><tbody>${tr}</tbody></table></div>`,
+      `C DAC is the capacitance that carries reference charge; the halving capacitors start empty. Conversion: bit cycle ${eng(loop.cycle, 's')} (Timing page) per comparison, plus the read-in. Red: longer than one period.`);
   },
 };
 

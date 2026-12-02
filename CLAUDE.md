@@ -42,7 +42,8 @@ Project: MSc thesis of Dirk-Jan. Current state and to-do list: `WHERE_WE_ARE.md`
 | Helpers for pages | `src/workbench/kit.js`, plotter `src/ui/plot.js` |
 | Charge model, CDAC, steps | `src/zaan/model/cdac.js`, `steps.js`, `chargeSar.js` |
 | Matching and Monte Carlo | `src/zaan/model/matching.js`, `montecarlo.js` |
-| Timing budget (RC settling, time left per decision) | `src/zaan/model/timingBudget.js`; page `pages/timing.js` |
+| Timing: bit cycle from numbers 1 to 5, decisions that fit (`asyncCycle`) | `src/zaan/model/timingBudget.js`; page `pages/timing.js` |
+| Levers: each candidate setting through the whole model, gain against cost | `src/workbench/levers.js`; page `pages/levers.js`; test `test/levers.test.mjs` |
 | Reference charge | `src/zaan/model/reference.js` |
 | ngspice bridge and runs | `spice/*.mjs`; results in `src/workbench/data/*.json` |
 | MATLAB | `matlab/*.m` (not run yet) |
@@ -51,7 +52,7 @@ Project: MSc thesis of Dirk-Jan. Current state and to-do list: `WHERE_WE_ARE.md`
 
 ## Page ids (URL hash)
 
-cockpit, progress, system, balance, budget, power, why, redundancy, sar, levels, matching, mismatch, offset, comparator, beamformer, tones, chen, logic, timing, reference, iq, values, sources.
+cockpit, levers, progress, system, balance, budget, power, why, redundancy, sar, levels, matching, mismatch, offset, comparator, beamformer, tones, chen, logic, timing, reference, iq, values, sources.
 
 ## How to work
 

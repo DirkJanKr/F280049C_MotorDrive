@@ -26,6 +26,8 @@ const EFFECT = {
   gainMargin: 'margin on the total weight → overrange against gain errors',
   decMargin: 'margin per decision → safety on top of mismatch and offset',
   rawDecisions: 'raw decisions off chip → no rounding on chip',
+  offsetSlot: 'every conversion → one bit cycle more per conversion',
+  slotCal: 'calibrated → no gain tones of the memory cells',
   outBits: 'output word width → the rounding loss',
   calMethod: 'how the weights are corrected → what is left after calibration',
   jitter: 'clock jitter → noise from timing',
@@ -59,6 +61,7 @@ const EFFECT = {
 };
 
 const PAGE = {
+  levers: ['outBits', 'slotCal', 'offsetSlot', 't2Down', 't4Up', 'compNoise', 'fullScale', 'cm'],
   cockpit: ['momCase', 'compNoise', 'vosCal', 'cm', 'enobAim'],
   balance: ['cm', 'alpha', 'channels', 'fullScale', 'cpar'],
   budget: ['compNoise', 'vosCal', 'momCase', 'cm', 'jitter', 'outBits', 'calMethod'],
@@ -70,7 +73,7 @@ const PAGE = {
   matching: ['momCase', 'capCdac', 'pairSigma', 'density', 'momDensity', 'aMom'],
   mismatch: ['momCase', 'capCdac', 'cuMin', 'chips', 'seed'],
   offset: ['vos', 'vosCal', 'alpha'],
-  comparator: ['compNoise', 'vosCal', 'vos', 't1Dec', 't3Reset', 'vinCm', 'kick'],
+  comparator: ['compNoise', 'vosCal', 'offsetSlot', 'vos', 't1Dec', 't3Reset', 'vinCm', 'kick'],
   beamformer: ['channels', 'pitch', 'steer', 'delayStep', 'memCells', 'rxFocus', 'f0'],
   tones: ['capMem', 'cm', 'channels', 'cellQ', 'f0', 'fbw'],
   chen: ['fs', 'channels'],

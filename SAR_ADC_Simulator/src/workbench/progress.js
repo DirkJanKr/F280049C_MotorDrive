@@ -10,7 +10,7 @@ const m = (file) => GH + 'Zaan_MATLAB/steps/' + file;
 export const NOW = {
   title: 'MATLAB redo with the real matching, then how many decisions fit',
   why: 'The foundry says the MOM model is not silicon-based (2 Dec), so the CDAC must be checked again with the foundry baseline and worst case (MATLAB steps 5, 7b and 8). Redundancy and calibration stay. How many decisions fit in 25 ns is then a comparator question: the bit cycle is the comparator plus the clock gates passed twice, and the CDAC settles inside that cycle.',
-  links: [['Bit cycle and decisions that fit', '#timing'], ['MOM matching case', '#matching'], ['Comparator specification', '#comparator']],
+  links: [['Levers: what closes the gaps', '#levers'], ['Bit cycle and decisions that fit', '#timing'], ['MOM matching case', '#matching'], ['Comparator specification', '#comparator']],
 };
 
 export const PHASES = [
