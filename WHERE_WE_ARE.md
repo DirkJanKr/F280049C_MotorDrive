@@ -44,6 +44,15 @@ The same list with links to every page and script: workbench page Progress (firs
 - Flag for Zaan (D): with alpha = 1 the DAC equals the memory capacitance, so if the DAC capacitors arrive with a different common mode than the input, the final common mode lands halfway between the two. Not small. Check which common mode the DAC capacitors carry after precharge from the reservoir.
 - Option: precharge the DAC capacitors symmetric around V CM,in (costs a reference referred to V CM). Also feeds the comparator choice (offset against input common mode).
 
+## Foundry answer on matching (2 Dec, values only in local-data)
+
+- MOM mismatch model is predictive, not fitted to silicon; foundry calls it very ideal. Advice: use the MIM coefficient as baseline, or 3x the MIM coefficient as worst case.
+- MIM coefficient is silicon based; the documented value refers to a pair of capacitors.
+- No special layout conditions: standard layout.
+- 6LM process: use mim6_2, not mim5_2 (our MIM Monte Carlo may have used mim5_2: rerun).
+- Consequence (D): at equal capacitance MOM is then about 2.7x better (baseline) to about equal (worst case) than MIM; binary MOM CDAC no longer meets 3 sigma DNL < 0.5 LSB at 2.24 pF. Keep redundancy plus calibration; no reason left to move the memory cells to MOM.
+- To do: rerun the MOM Monte Carlo with the coefficient overridden to the baseline and worst-case values, and the MIM run with mim6_2.
+
 ## Flag (1 Dec): MOM matching may be far worse than the PDK Monte Carlo
 
 Reply from the analog team: MOM matches about 2x better than MIM at the same capacitance, not about 30x as our PDK Monte Carlo shows. PDK coefficients are optimistic (only device mismatch, no other effects); in their experience silicon offset is about 1.5x the simulation, so they design with 1.5 to 2x the PDK coefficient.
