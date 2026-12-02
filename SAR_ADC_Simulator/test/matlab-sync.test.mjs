@@ -23,7 +23,7 @@ test('workbench defaults equal zaan_constants.m', () => {
   for (const [mName, id] of pairs) assert.ok(close(siOf(v, id), scalar(mName)), `${mName} ${scalar(mName)} against ${id} ${siOf(v, id)}`);
   const c = design(v, { weightMode: 'custom', customWeights: W_DESIGN });
   assert.ok(close(c.P.cu, scalar('C_u')), 'C u');
-  assert.ok(Math.abs(c.P.aC / 100 - scalar('A_C')) < 1e-4, 'A C');
+  assert.ok(Math.abs(siOf(createValues(), 'aMom') - scalar('A_C')) < 1e-4, 'A C stand-in (the foundry cases follow the MIM figure; their values stay local)');
 });
 
 test('the default weights are w_design of zaan_constants.m', () => {

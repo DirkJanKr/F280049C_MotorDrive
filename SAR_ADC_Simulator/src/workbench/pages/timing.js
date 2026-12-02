@@ -45,104 +45,160 @@ const refName = (k) => (k.scheme === 'pingpong' ? 'two CDACs' : 'reservoir');
 const ns = (t) => `${num(t * 1e9, 2)} ns`;
 const table = (head, rows) => `<div class="tablewrap"><table class="tbl"><thead><tr>${head.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((x) => `<td>${x}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 
+const ps = (x) => num(x * 1e12, 0);
+
 export const page = {
   id: 'timing',
-  title: 'Timing budget',
+  title: 'Bit cycle and decisions',
   main() {
-    return `${card('tbCycle', 'Bit cycle of the asynchronous loop and the decisions that fit (numbers 1 to 5)', '', 'wide')}
-      ${card('tbTable', 'Settling per step against decisions and conversion time (MATLAB step 7b, settling in series)', '', 'wide')}
-      ${card('tbWaits', 'The wait after every step of the weights in use (MATLAB step 7b2)', '', 'wide')}
-      ${card('tbSwitch', 'Unit switch in the older view: settling after comparator and logic, in series', '', 'wide')}
-      ${card('tbBars', 'How one clock period is spent, per case', '', 'wide')}
-      ${card('tbVerdict', 'Time left per decision for comparator plus logic, and the verdict', '', 'wide')}
-      ${card('tbSweep', 'Time left per decision against switch resistance', '', 'wide')}
-      ${card('tbPrior', 'What Chen and Guo measured in 180 nm', '', 'wide')}
-      ${card('tbParts', 'The intervals of one period', '', 'wide')}
-      ${card('tbSteps', 'Settling of every CDAC step', '', 'wide')}
+    return `${card('tmCycle', '1. One bit cycle: what happens, in order', '', 'wide')}
+      ${card('tmFit', '2. How many decisions fit in one period', '', 'wide')}
+      ${card('tmSettle', '3. How the CDAC settles inside the cycle', '', 'wide')}
+      ${card('tmRed', '4. What redundancy buys here: a smaller switch, at the cost of cycles', '', 'wide')}
+      ${card('tmSwitch', '5. The CDAC switch: how strong it must be', '', 'wide')}
+      ${card('tmPrior', '6. What the prior art did', '', 'wide')}
+      ${card('tbWaits', 'MATLAB 7b2: the wait each step of these weights needs', '', 'wide')}
+      ${card('tbTable', 'MATLAB 7b: weights for every settling target (settling counted in series, the older view)', '', 'wide')}
       ${explain('How to read this page', [
-        'One period is 1 / fs. Part of it goes to things that can be calculated from capacitors and switch resistance: the read, the settling of every CDAC step, the node short for the offset comparison, the CDAC reset. What remains is divided over the decisions. That remainder is what the comparator and the logic together may take, per decision, on average.',
-        'The comparator and logic delay are <b>not set</b>, because they need the PDK. The verdict therefore compares the time left with what was measured in the same node: Guo 2024 fits 11 comparison cycles in 25 ns, Chen 2018 fits 11 in 33.3 ns. Those numbers are upper limits of a whole cycle, including their own DAC settling.',
-        '<b>Fits with margin</b>: the time left is at least the cycle Guo measured. <b>Marginal</b>: shorter, but by no more than Guo is shorter than Chen (25 %). <b>Does not fit as shown so far</b>: shorter than that; it needs a faster comparator and logic than either paper shows. The 25 % line is my choice (A).',
+        'Read the cards in order: one bit cycle (1), how many fit (2), how the CDAC settles inside it (3), what redundancy changes (4), the switch it needs (5). Every number follows from numbers 1 to 5 in the side panel.',
+        'Numbers 1 to 5 start at Wang 2026 post-layout (Table 3.3 and 3.4, p. 31 to 32); her loop is the loop of Chen 2018. Put your own Cadence values in the side panel: they stay in your browser and are not written to the repository (NDA).',
+        'Not known yet: the comparator (numbers 1 and 3 are still the numbers of Wang), the switch resistance per width (R on × W, one switch at the node common mode), and the common mode of the summing nodes.',
       ])}`;
   },
   update(store, ctx) {
-    const { d, P } = ctx;
-    const mode = P.swMode;
-    const ron = P.ron || 0;
-    const unset = !P.ron;
-    const swText = mode === 'unit' ? 'one switch pair per unit capacitor' : 'the same switch for every capacitor';
-    const cases = timingCases(d, P, ron, mode, allowOf(ctx));
-    drawTable(store, ctx);
-    drawSwitch(ctx);
     drawCycle(ctx);
-
-    // 1. bars
-    const w = widthOf('tbBars', 1000);
-    const x0 = 250;
-    const sx = (t) => x0 + (t / 25e-9) * (w - x0 - 150) * (25e-9 * P.fs);
-    const rowH = 30;
-    const segCls = { read: 'ph-s', settle: 'ph-d', short: 'ph-l', rst: 'tb-rst' };
-    const rows = cases.map((k, i) => {
-      const y = 8 + i * rowH + (i >= 4 ? 10 : 0);
-      let t = 0;
-      let g = `<text x="8" y="${y + 16}" class="lbl">${esc(caseName(k))}</text>`;
-      for (const p of k.parts) {
-        if (p.t > 0) g += `<rect x="${sx(t)}" y="${y}" width="${Math.max(1, sx(t + p.t) - sx(t))}" height="22" class="${segCls[p.id]}"><title>${esc(p.label)}: ${ns(p.t)}</title></rect>`;
-        t += p.t;
-      }
-      if (k.perCycle > 0) for (let c = 0; c < k.cycles; c++) g += `<rect x="${sx(t + c * k.perCycle)}" y="${y}" width="${Math.max(1, sx(t + (c + 1) * k.perCycle) - sx(t + c * k.perCycle) - 1)}" height="22" class="${c % 2 ? 'ph-c2' : 'ph-c'}"/>`;
-      g += `<text x="${sx(k.period) + 8}" y="${y + 16}" class="tiny ${CLS[k.verdict] === 'bad' ? 'bad' : ''}">${k.perCycle > 0 ? `${k.cycles} × ${ns(k.perCycle)}` : 'no time left'}</text>`;
-      return g;
-    });
-    const hBars = 8 + 8 * rowH + 34;
-    const ticks = [0, 5, 10, 15, 20, 25].filter((t) => t * 1e-9 <= 1 / P.fs + 1e-12).map((t) => `<line x1="${sx(t * 1e-9)}" x2="${sx(t * 1e-9)}" y1="${hBars - 24}" y2="${hBars - 18}" class="tick"/><text x="${sx(t * 1e-9)}" y="${hBars - 4}" class="tiny" text-anchor="middle">${t} ns</text>`).join('');
-    const groupLbl = `<text x="${x0 - 8}" y="${8 + 2 * rowH + 2}" class="tiny" text-anchor="end">two CDACs</text><text x="${x0 - 8}" y="${18 + 6 * rowH + 2}" class="tiny" text-anchor="end">reservoir</text>`;
-    fill('tbBars', `<svg viewBox="0 0 ${w} ${hBars}" class="tsvg" role="img" aria-label="Timing budget per case">${rows.join('')}${groupLbl}${ticks}</svg>`,
-      `${unset ? 'The switch resistance is not set, so these bars are for ideal switches: the upper limit of the time left. Set a value in the side panel to see the settling.' : `Switches of ${num(ron, 0)} Ω, ${swText}.`} Teal: CDAC settling. Violet: node short for the offset comparison. Grey: CDAC reset (reservoir only). Blue blocks: what is left, one block per comparison cycle, for comparator plus logic. Upper four rows: two CDACs that take turns, as in Chen 2018. Lower four: one CDAC that takes its charge from a reservoir, as in Guo 2024.`);
-
-    // 2. verdict matrix over the sweep
-    const cols = unset ? SWEEP : [...new Set([...SWEEP, ron])].sort((a, b) => a - b);
-    const perR = cols.map((r) => timingCases(d, P, r, mode, allowOf(ctx)));
-    // the reference scheme is a group row above its four cases, not a column repeated on every row
-    const head = ['Case', 'Cycles', ...cols.map((r) => (r === 0 ? 'ideal switches' : `${num(r, 0)} Ω${r === ron && !unset ? ' (set)' : ''}`))];
-    const verdictRow = (k, i) => `<tr><td>${esc(caseName(k))}</td><td class="num">${k.cycles}</td>${perR.map((list) => { const q = list[i]; return `<td class="num"><span class="tbv ${CLS[q.verdict]}" title="${WORD[q.verdict]}"><b>${q.perCycle > 0 ? ns(q.perCycle) : 'none'}</b></span></td>`; }).join('')}</tr>`;
-    const body = cases.map((k, i) => `${i === 0 || refName(k) !== refName(cases[i - 1]) ? `<tr class="grp"><td colspan="${head.length}">${refName(k)}</td></tr>` : ''}${verdictRow(k, i)}`).join('');
-    fill('tbVerdict', `<div class="tablewrap"><table class="tbl"><thead><tr>${head.map((h, j) => `<th${j ? ' class="num"' : ''}>${h}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>`,
-      `Green: fits with margin. Amber: marginal. Red: does not fit as shown so far. Time left per decision = (1 / fs − read − CDAC settling − node short − CDAC reset) / cycles. Compared with the cycle Guo 2024 measured, at most ${ns(GUO)} (25 ns / 11), and Chen 2018, at most ${ns(CHEN)} (33.3 ns / 11). Switches: ${swText} (side panel). The sweep is not a choice of value. The two reference schemes differ only by the CDAC reset, because Guo's reservoir charges the CDAC during the first comparison, which needs no DAC (Guo 2024, p. 2607 and 2610).`);
-
-    // 3. sweep plot
-    const wp = widthOf('tbSweep');
-    const pick = [0, 1, 2, 3];
-    const colours = [COL.dig, COL.an, COL.ref, COL.bad];
-    const line = (i) => [0, 2000].map((r) => [r, timingCases(d, P, r, mode, allowOf(ctx))[i].perCycle * 1e9]);
-    fill('tbSweep', plot({ x: { min: 0, max: 2000, label: 'switch on-resistance [Ω]' }, y: { min: 0, max: 3.2, label: 'time left per decision [ns]' }, series: pick.map((i, n) => ({ points: line(i).map(([r, t]) => [r, Math.max(0, t)]), color: colours[n], width: 2, label: caseName(cases[i]) })), hlines: [{ y: GUO * 1e9, color: COL.muted, dash: '6 3', label: 'Guo 2024' }, { y: CHEN * 1e9, color: COL.muted, dash: '2 3', label: 'Chen 2018' }, { y: GUO * (1 - MARGINAL) * 1e9, color: COL.bad, dash: '4 3' }], legend: true }, wp),
-      `Two CDACs; the reservoir lines lie within ${ns(Math.max(...pick.map((i) => Math.abs(perR[perR.length - 1][i].perCycle - perR[perR.length - 1][i + 4].perCycle))))} of these. Dashed: the measured cycle of Guo and of Chen. Red dashed: 25 % below Guo, my line between marginal and not shown. ${mode === 'unit' ? 'With a switch pair per unit capacitor the settling hardly costs time.' : 'With the same switch on every capacitor the settling takes most of the period above a few hundred ohm.'}`);
-
-    // 4. prior art
-    fill('tbPrior', table(['', 'Chen 2018', 'Guo 2024', 'Zaan'], [
-      ['Period', '33.3 ns (30 MS/s), p. 3053', '25 ns (40 MS/s), p. 2607', `${ns(1 / P.fs)}`],
-      ['Comparison cycles', '10 + 1 for offset, Fig. 9(c) p. 3057', '11 (10 bit + 1 redundant), p. 2607', `${cases[0].cycles} to ${cases[3].cycles}`],
-      ['Period / cycles', `at most ${ns(CHEN)}`, `at most ${ns(GUO)}`, `${ns(cases[0].period / cases[0].cycles)} to ${ns(cases[3].period / cases[3].cycles)}`],
-      ['Reference', 'two CDACs take turns; precharge 25 ns, 3/4 of the period, p. 3056', 'one CDAC; reservoir recharged for 12.5 ns during the conversion, shared with the CDAC during the MSB comparison, p. 2610', 'not decided'],
-      ['Inside the period besides the cycles', 'a short interval for charge redistribution, length not given, p. 3053; node reset during the offset cycle', 'CDAC reset at the end (Fig. 9(b)), length not given', 'see the intervals below'],
-      ['Comparator', 'double-tail latch, first stage sized for noise, p. 3057', 'dynamic integrator with double integration; its integration time is "strictly limited by the AD conversion speed", p. 2609', 'not decided'],
-    ]), 'Neither paper gives the comparator delay, the logic delay or the settling time by itself. Period divided by cycles is therefore an upper limit of one whole cycle, not a measured comparator speed.');
-
-    // 5. intervals of the heaviest case
-    const heavy = timingCase(d, P, { ron: 1000, scheme: 'reservoir', extraHalf: true, offsetCmp: true, mode });
-    const partRow = (p) => [esc(p.label), unset ? `${ns(p.t)} per kΩ` : `${ns((p.t * ron) / 1000)}`, `<span class="stat st-${p.status}">${p.status}</span>`, esc(p.source)];
-    fill('tbParts', table(['Interval', unset ? 'Length' : `Length at ${num(ron, 0)} Ω`, 'Status', 'How it is found'], [
-      ...heavy.parts.map(partRow),
-      ['Comparator decision plus logic, per cycle', 'not set', '', 'needs the PDK; this page reports what is left for it'],
-      ['Precharge of the idle CDAC (two CDACs)', 'no time from the conversion', '<span class="stat st-S">S</span>', `Chen 2018, p. 3056. At 40 MS/s the idle CDAC has at most ${ns(1 / P.fs)} for reset and precharge; Chen used 25 ns of 33.3 ns. A shorter precharge time weighs the clock jitter more (Budget, line T int)`],
-      ['Recharge of the reservoir', 'no time from the conversion', '<span class="stat st-S">S</span>', 'Guo 2024, p. 2610, Fig. 9(b): T CHG = 12.5 ns while the conversion runs'],
-      ['Reservoir shares with the CDAC', 'inside the first comparison', '<span class="stat st-S">S</span>', `Guo 2024, p. 2607. It must end within one cycle. With C RSV = ${num(P.rsvRatio, 2)} C DAC (reservoir to CDAC ratio; Guo p. 2610: similar capacitance) and settling to ½ LSB of full scale, the reservoir switch must stay below about ${num(timingCase(d, P, { ron, scheme: 'reservoir', extraHalf: true, offsetCmp: true, mode }).rRsvMax, 0)} Ω (D). A repeatable error here is only a gain error, so this is on the safe side`],
-    ]), `Case shown: reservoir, ${heavy.decisions} decisions, offset comparison. Every calculated length is proportional to the switch resistance. The read takes no time while the node parasitic is ${P.cpar ? eng(P.cpar, 'F') : 'not set'}: the node sits at the average of the cell voltages at once, and only its own parasitic has to be charged.`);
-
-    last = ctx;
-    drawSteps(ctx);
+    drawFit(ctx);
+    drawSettle(ctx);
+    drawRed(ctx);
+    drawSwitchNow(ctx);
+    drawPrior();
+    drawTable(store, ctx);
   },
 };
+
+/** Card 1: the timeline of one bit, drawn from numbers 1 to 5. */
+function drawCycle(ctx) {
+  const P = ctx.P;
+  const [t1, t2, t3, t4, t5] = [P.t1Dec, P.t2Down, P.t3Reset, P.t4Up, P.t5Blue];
+  const dec = t1, fall = t1 + t2, rst = fall + t3, rise = rst + t4, sw = t1 + t5, win = rise - sw;
+  const W = 1000, x0 = 140, span = rise * 1.1;
+  const sx = (t) => x0 + (t / span) * (W - x0 - 10);
+  const bar = (y, a, b, fc, txt, dark = false) => (b > a ? `<rect x="${sx(a)}" y="${y - 13}" width="${Math.max(1, sx(b) - sx(a))}" height="26" rx="3" style="fill:${fc}"/>${txt ? `<text x="${(sx(a) + sx(b)) / 2}" y="${y + 4}" text-anchor="middle" style="fill:${dark ? 'var(--ink)' : '#fff'};font-size:12px">${esc(txt)}</text>` : ''}` : '');
+  const arrow = (y, a, b, col, txt) => `<line x1="${sx(a)}" x2="${sx(b)}" y1="${y}" y2="${y}" style="stroke:${col};stroke-width:1.5" marker-start="url(#tmA)" marker-end="url(#tmA)"/>${txt ? `<text x="${(sx(a) + sx(b)) / 2}" y="${y - 5}" text-anchor="middle" style="fill:${col};font-size:12px">${esc(txt)}</text>` : ''}`;
+  const vline = (t, txt) => { const end = sx(t) > W - 200; return `<line x1="${sx(t)}" x2="${sx(t)}" y1="16" y2="232" style="stroke:var(--muted);stroke-dasharray:3 3"/><text x="${end ? sx(t) - 4 : sx(t) + 4}" y="12" text-anchor="${end ? 'end' : 'start'}" style="fill:var(--muted);font-size:11.5px">${esc(txt)}</text>`; };
+  let g = '<defs><marker id="tmA" viewBox="0 0 8 8" refX="4" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" style="fill:var(--muted)"/></marker></defs>';
+  g += [['Comparator clock', 40], ['Comparator', 100], ['Logic path', 155], ['Summing nodes', 205]].map(([n, y]) => `<text x="6" y="${y + 4}" class="lbl">${n}</text>`).join('');
+  g += vline(dec, 'decision') + vline(sw, 'switch closes') + vline(rise, 'next decision starts');
+  g += bar(40, 0, fall, 'var(--clk)', 'high: compare') + bar(40, fall, rise, 'color-mix(in srgb, var(--clk) 28%, var(--panel2))', 'low: reset', true) + bar(40, rise, span, 'var(--clk)', '');
+  g += arrow(70, dec, fall, 'var(--clk)', `2 gates ${ps(t2)} ps`) + arrow(70, rst, rise, 'var(--clk)', `4 gates ${ps(t4)} ps`);
+  g += bar(100, 0, dec, 'var(--an)', `1 decide ${ps(t1)}`) + bar(100, dec, fall, 'var(--panel2)', 'holds the decision', true) + bar(100, fall, rst, 'var(--an)', `3 reset ${ps(t3)}`) + bar(100, rst, rise, 'var(--panel2)', 'ready', true);
+  g += bar(155, dec, sw, 'var(--dig)', `5 DFF and driver ${ps(t5)}`) + bar(155, sw, span, 'color-mix(in srgb, var(--dig) 28%, var(--panel2))', 'switch closed', true);
+  const pts = [];
+  for (let i = 0; i <= 40; i++) pts.push(`${sx(sw + ((rise - sw) * i) / 40)},${205 - 16 * Math.exp(-i / 7)}`);
+  g += `<path d="M${sx(0)},205 L${sx(sw)},205 M${pts.join(' L')} L${sx(span)},205" style="fill:none;stroke:var(--ref);stroke-width:2.2"/>`;
+  g += arrow(226, sw, rise, 'var(--ref)', '') + `<text x="${(sx(sw) + sx(rise)) / 2}" y="246" text-anchor="middle" style="fill:var(--ref);font-weight:600;font-size:12.5px">6 settling window ${ps(win)} ps</text>`;
+  const steps = `<ol class="whyl">
+    <li><b>1 Decide</b> (${ps(t1)} ps): the clock rises; the comparator compares the two summing nodes and one of its outputs flips.</li>
+    <li><b>2 Clock gates down</b> (${ps(t2)} ps): the AND2 sees "decided"; NAND3, buffer and inverter pull the clock low.</li>
+    <li><b>3 Reset</b> (${ps(t3)} ps): with the clock low the comparator resets; both outputs return.</li>
+    <li><b>4 Clock gates up</b> (${ps(t4)} ps): the AND2 sees "ready"; the same gates raise the clock and the next decision starts.</li>
+    <li><b>5 Logic path</b> (${ps(t5)} ps, at the same time as 2): the decision clocks the DFF of this bit; its driver closes the CDAC switch with the sign of the bit.</li>
+    <li><b>6 Settling window</b> (2 + 3 + 4 − 5 = ${ps(win)} ps): the charge of that CDAC step flows onto the nodes and must arrive before the next decision.</li></ol>`;
+  fill('tmCycle', `<svg viewBox="0 0 ${W} 252" class="tsvg" role="img" aria-label="One bit cycle">${g}</svg>${steps}`,
+    `Bit cycle = 1 + 2 + 3 + 4 = ${ps(rise)} ps at typical. The comparator clocks itself (Chen 2018 thesis p. 115 to 117, Wang 2026 p. 29 to 32): no fast clock, and every bit takes only as long as it needs.`);
+}
+
+/** Card 2: decisions against the period. */
+function drawFit(ctx) {
+  const { P, d } = ctx;
+  const T = 1 / P.fs;
+  const t = bitCycle(ctx), s = bitCycle(ctx, true);
+  const v = (x) => `${eng(x, 's')} ${x <= T + 1e-15 ? '<span class="tbv ok"><b>fits</b></span>' : '<span class="tbv bad"><b>too long</b></span>'}`;
+  const rows = [10, 11, 12, 13, 14].map((n) => [`${n} decisions + offset${n === d.decisions ? ' (these weights)' : ''}`, eng((T - P.tOver) / (n + 1), 's'), v(t.conversion(n)), v(s.conversion(n))]);
+  fill('tmFit', `${table(['', 'Bit cycle allowed', `Conversion at typical (cycle ${eng(t.cycle, 's')})`, `At slow × ${num(P.kSlow, 2)} (cycle ${eng(s.cycle, 's')})`], rows)}<p><b>Decisions that fit: ${t.decisions} at typical, ${s.decisions} at slow.</b></p>`,
+    `Every extra decision is one more whole bit cycle. With N decisions the cycle may be at most (${eng(T, 's')} − read, short and reset ${eng(P.tOver, 's')}) / (N + 1); one cycle goes to the offset comparison (Chen p. 118, decided 23 Nov). So more redundancy asks for a faster comparator (1, 3) or faster clock gates (2, 4).`);
+}
+
+/** Card 3: charge sharing of step 1, worked out. */
+function drawSettle(ctx) {
+  const { P, d } = ctx;
+  const caps = stepCaps(d);
+  const s1 = caps[0];
+  const cu = Math.min(...caps.map((x) => x.c));
+  const ws = stepWaits(d.weights, { vos: P.vosCal, dMargin: P.decMargin, lastErr: P.lastSettle, minWait: P.minWait }, builderConstants(P, d));
+  const R = P.ron ? (2 * P.ron * cu) / s1.c : 100; // two switches of R on C u / C 1, one pair per unit capacitor; or 100 ohm (A)
+  const tau = (R * s1.c * s1.cd) / (s1.c + s1.cd);
+  const room = ws[0] && ws[0].room > 0 ? ws[0].room : null;
+  const win = bitCycle(ctx).window;
+  const tx = (n) => (n === null ? 'no room' : `${num(n, 2)} τ = ${eng(n * tau, 's')} ${n * tau <= win ? '(fits the window)' : '(longer than the window)'}`);
+  fill('tmSettle', `<p>Two capacitors at <b>different voltages</b> are joined through the switch, and charge flows until their voltages are equal. The summing node is not empty, and that is fine: what it already holds decides <b>where</b> the voltage ends, not <b>how fast</b> it gets there. The difference dies out as e<sup>−t/τ</sup> with τ = R × C 0 C j / (C 0 + C j): the two capacitors in series through the switch path. The charge still on its way is w j × e<sup>−t/τ</sup> LSB, and the next decision needs it below ½ LSB (binary) or below the room the redundancy leaves.</p>`
+    + table(['Step 1 of these weights', 'Value', 'Where it comes from'], [
+      ['Weight w 1', `${num(s1.w, 1)} LSB`, 'the weights in use'],
+      ['C 1 (the step) and C 0 (on the nodes)', `${eng(s1.c, 'F')} and ${eng(s1.cd, 'F')}`, 'charge model, half circuit'],
+      ['Switch path R', eng(R, 'Ω'), P.ron ? 'two switches of R on × C u / C 1 (one pair per unit capacitor)' : 'R on not set: 100 Ω assumed (A); set it in the side panel'],
+      ['τ = R × C 1 C 0 / (C 1 + C 0)', eng(tau, 's'), 'Ω × F = s'],
+      ['Binary: down to ½ LSB, n = ln(w 1 / 0.5)', tx(Math.log(s1.w / 0.5)), ''],
+      [`Redundant: down to the room${room ? ` of ${num(room, 2)} LSB` : ''}, n = ln(w 1 / room)`, tx(room ? Math.log(s1.w / room) : null), 'room = tolerance − mismatch − offset − margin (MATLAB 7b2)'],
+      ['Settling window (card 1)', eng(win, 's'), '2 + 3 + 4 − 5'],
+    ]),
+    'Redundancy does not make the charge move faster: it lets the next decision start while a known part is still on its way, because a later step can repair it.');
+}
+
+/** Card 4: binary, the weights in use and one decision more. */
+function drawRed(ctx) {
+  const { P, d } = ctx;
+  const T = 1 / P.fs;
+  const t = bitCycle(ctx), s = bitCycle(ctx, true);
+  const caps = stepCaps(d);
+  const cL = caps[0].c / caps[0].w;
+  const capsOf = (w) => { let on = caps[0].cd; return w.map((wj) => { const x = { w: wj, c: wj * cL, cd: on }; on += wj * cL; return x; }); };
+  const worst = (w) => Math.max(...settlingPerOhm(capsOf(w), 'unit').map((x) => x.kRed));
+  const tt = timeTable({ vos: P.vosCal, gMargin: P.gainMargin, dMargin: P.decMargin }, builderConstants(P, d));
+  const more = tt.rows.filter((r) => r.w && r.decisions === d.decisions + 1).sort((a, b) => a.nTau - b.nTau)[0];
+  const lists = [['Binary', [256, 128, 64, 32, 16, 8, 4, 2, 1]], ['These weights', d.weights], ...(more ? [[`One decision more (MATLAB 7b, ${num(more.nTau, 1)} τ)`, more.w]] : [])];
+  const cuD = Math.min(...caps.map((x) => x.c)); // the unit capacitor of the design: resistances are given per unit switch of that size
+  const rOf = (w) => (t.window / worst(w)) * ((Math.min(...w) * cL) / cuD);
+  const rBin = rOf(lists[0][1]);
+  const cols = lists.map(([name, w]) => { const n = w.length + 1; const r = rOf(w); return { name, n, tT: t.conversion(n), tS: s.conversion(n), r, rel: rBin / r }; });
+  const f = (x) => `${eng(x, 's')} ${x <= T + 1e-15 ? '<span class="tbv ok"><b>fits</b></span>' : '<span class="tbv bad"><b>too long</b></span>'}`;
+  fill('tmRed', table(['', ...cols.map((c) => esc(c.name))], [
+    ['Decisions', ...cols.map((c) => `${c.n}`)],
+    ['Conversion at typical', ...cols.map((c) => f(c.tT))],
+    ['Conversion at slow', ...cols.map((c) => f(c.tS))],
+    [`Largest R on per unit switch (${eng(cuD, 'F')} unit) for the window, typical`, ...cols.map((c) => eng(c.r, 'Ω'))],
+    ['Switch width against binary', ...cols.map((c) => `${num(c.rel, 2)} ×`)],
+  ]), 'Cause and effect: redundancy lowers the settling each step needs, so the switch may be weaker: narrower, less channel charge, a smaller driver. It does not shorten the conversion here, because the settling already hides in the window; every extra decision costs a whole bit cycle. Redundancy is needed anyway for matching with the foundry coefficients (Matching page; binary fails there). Settling here uses the tolerance alone (optimistic); with mismatch and offset, see card 5.');
+}
+
+/** Card 5: the unit switch the window allows, and its width once R on × W is measured. */
+function drawSwitchNow(ctx) {
+  const { P, d } = ctx;
+  const caps = stepCaps(d);
+  const st = settlingPerOhm(caps, 'unit', allowOf(ctx));
+  const red = Math.max(...st.map((x) => x.kRed)), bin = Math.max(...st.map((x) => x.kBin));
+  const t = bitCycle(ctx), s = bitCycle(ctx, true);
+  const units1 = caps[0].c / Math.min(...caps.map((x) => x.c));
+  const rT = t.window / red;
+  const w = P.ronW ? P.ronW / rT : null;
+  fill('tmSwitch', table(['', 'Typical', `Slow × ${num(P.kSlow, 2)}`, 'How'], [
+    ['Largest R on of one unit switch, with mismatch and offset', eng(rT, 'Ω'), eng(s.window / red, 'Ω'), 'window / worst step of the settling network; allowed error from the budget'],
+    ['The same, settling to ½ LSB as binary would', eng(t.window / bin, 'Ω'), eng(s.window / bin, 'Ω'), 'what the redundancy saves'],
+    ['R on × W of your switch', P.ronW ? `${num(P.ronW * 1e6, 0)} Ω·µm` : '<span class="dim">not measured yet</span>', '', 'one switch at the node common mode in Cadence, V DS near 0; keep it local'],
+    ['Width of one unit switch', w ? `${num(w * 1e6, 2)} µm` : '–', '', 'R on × W / R on'],
+    [`Width of the step-1 switch (${num(units1, 0)} units)`, w ? `${num(w * 1e6 * units1, 1)} µm` : '–', '', 'scaled with its capacitor, so every step settles alike'],
+  ]), 'Cause and effect: a wider switch settles faster, but holds more channel charge (injection) and is a bigger load for its driver, so number 5 grows and the window shrinks. At the slow corner the switch is slower too: compare with R on at that corner.');
+}
+
+/** Card 6: prior art, printed pages. */
+function drawPrior() {
+  fill('tmPrior', table(['', 'Chen 2018', 'Wang 2026 (loop of Li 2024)', 'Guo 2024', 'Zaan'], [
+    ['Period', '33.3 ns, 30 MHz (thesis p. 104)', '40 ns, 25 MHz clock (p. 28, 48)', '25 ns (p. 2607)', '25 ns, 40 MS/s'],
+    ['Cycles per conversion', '10 bits + 1 offset comparison (p. 115 to 116, 118)', '9 or 10 bits (p. 30)', '11: 10 bits + 1 redundant (p. 2607)', 'decisions + 1 offset comparison'],
+    ['Loop', 'self-timed: DFF pairs clocked by the comparator outputs (p. 115 to 117)', 'the same; full bit cycle 1.69 / 2.15 ns schematic / post-layout (D from Table 3.3, p. 31)', 'not checked', 'the same loop (card 1)'],
+    ['Reference', 'two CDACs take turns, current-source precharge (p. 113)', 'two CDACs, current-source precharge (p. 27 to 29)', 'one CDAC, reservoir shared during the MSB (p. 2607, 2610)', 'one CDAC, reservoir (decided 18 Nov)'],
+    ['Redundancy', 'none (binary)', 'none (binary)', 'one decision', 'needed for matching (2 Dec)'],
+  ]), 'In Chen and Wang the clock path sets the pace and the settling fits inside it: "the SAR logic path should be faster than the asynchronous clock-control path to leave enough settling time for CDAC switching" (Wang p. 29). Guo values are repository notes, not checked again.');
+}
 
 function drawSteps(ctx) {
   const { d, P } = ctx;
@@ -224,24 +280,3 @@ function drawWaits(ctx, K, wOpts, tauU) {
     `The unsettled part of a step, w e^(−n), must fit in the room the next decision has left: room = tolerance − mismatch − offset − margin (the last decisions: ${num(P.lastSettle, 2)} LSB). So n = ln(w / room), at least ${num(P.minWait, 1)} τ. In total ${num(sum, 1)} τ, against ${num(w.length * P.nTau, 1)} τ with ${num(P.nTau, 1)} τ after every step. Every step has the same τ (one unit cell with its own switch); only the wait differs, set by the self-timed delay of each decision. ${tauU ? '' : 'Set the switch resistance in the side panel to see the waits in ns.'}`);
 }
 
-/** Numbers 1 to 5 of the asynchronous loop: the bit cycle, the settling window, the decisions that fit and the unit switch the window allows. */
-function drawCycle(ctx) {
-  const { d, P } = ctx;
-  const t = bitCycle(ctx, false);
-  const s = bitCycle(ctx, true);
-  const n = d.decisions;
-  const st = settlingPerOhm(stepCaps(d), 'unit', allowOf(ctx));
-  const red = Math.max(...st.map((x) => x.kRed));
-  const bin = Math.max(...st.map((x) => x.kBin));
-  const fits = (c) => (c.conversion(n) <= 1 / P.fs + 1e-15 ? '<span class="tbv ok"><b>fits</b></span>' : '<span class="tbv bad"><b>too long</b></span>');
-  const r = (c, k) => (c.window > 0 ? eng(c.window / k, 'Ω') : 'no window');
-  const ps = (x) => num(x * 1e12, 0);
-  fill('tbCycle', table(['', 'Typical', `Slow (× ${num(P.kSlow, 2)})`, 'How'], [
-    ['Bit cycle', eng(t.cycle, 's'), eng(s.cycle, 's'), `1 + 2 + 3 + 4 = ${ps(P.t1Dec)} + ${ps(P.t2Down)} + ${ps(P.t3Reset)} + ${ps(P.t4Up)} ps: decide, clock gates down, reset, clock gates up`],
-    ['Settling window', eng(t.window, 's'), eng(s.window, 's'), `2 + 3 + 4 − 5: from the CDAC switch closing (5 = ${ps(P.t5Blue)} ps after the decision) to the next clock rise`],
-    ['Cycles that fit in one period', `${t.fit}`, `${s.fit}`, `(${eng(1 / P.fs, 's')} − read, short and reset ${eng(P.tOver, 's')}) / bit cycle, rounded down`],
-    ['Decisions that fit', `<b>${t.decisions}</b>`, `<b>${s.decisions}</b>`, 'one cycle goes to the offset comparison (Chen p. 118, decided 23 Nov)'],
-    [`These weights: ${n} decisions + offset`, `${eng(t.conversion(n), 's')} ${fits(t)}`, `${eng(s.conversion(n), 's')} ${fits(s)}`, 'read, short and reset + (decisions + 1) × bit cycle'],
-    ['Largest unit switch R on for the window: allowed error / ½ LSB', `${r(t, red)} / ${r(t, bin)}`, `${r(s, red)} / ${r(s, bin)}`, 'worst step of the settling network with one switch pair per unit capacitor; allowed error = what mismatch and offset leave of the tolerance. At the slow corner the switch is slower too: compare with R on at that corner'],
-  ]), 'The comparator clocks itself: its decision starts both the clock path (2 and 4: the gates, passed twice per bit) and the logic path (5: DFF and switch driver). The CDAC settles while the clock path runs, so <b>settling costs no time as long as it fits in the window</b>; redundancy then only makes the switch smaller, and every extra decision costs a whole bit cycle. Numbers 1 to 5 start at Wang 2026 post-layout (Table 3.3 and 3.4, p. 31 to 32); put your own Cadence values in the side panel and keep them local (NDA). The 7b table below puts settling in series after every decision: the older view, which overstates what redundancy saves in time (backlog 31).');
-}

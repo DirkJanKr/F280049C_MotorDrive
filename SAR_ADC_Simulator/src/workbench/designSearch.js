@@ -5,7 +5,7 @@
 
 import { designCdac } from '../zaan/model/cdac.js';
 import { drawChip, convert } from '../zaan/model/chargeSar.js';
-import { conversionTimes } from '../zaan/model/timing.js';
+import { asyncCycle } from '../zaan/model/timingBudget.js';
 import { createRng } from '../model/rng.js';
 import { optimise } from './optimizer.js';
 import { chargeBudget } from './budget.js';
@@ -16,16 +16,10 @@ export const SMALLEST = [1, 0.5];
 // The digital side takes 10 bits, so the search does not offer more (decision of 11 Nov).
 export const OUT_BITS = [10];
 
-function timeOf(d, P, seed) {
-  const rng = createRng(seed + 3);
-  const chip = drawChip(d, P, rng);
-  const traces = [];
-  for (let k = 0; k < 150; k++) {
-    const x = (d.codes / 2) * 0.95 * Math.sin((2 * Math.PI * 37 * k) / 150) + (rng.uniform() - 0.5);
-    const r = convert(chip, d, x, { vos: P.vosCal, trace: true });
-    traces.push(r.steps.slice(0, d.decisions).map((st) => st.v + P.vosCal));
-  }
-  return conversionTimes(P, d, traces);
+/** Conversion time in the self-timed loop (Timing page): read, short and reset + (decisions + 1 offset comparison) x bit cycle, at typical (median) and at the slow corner (late). */
+function timeOf(d, P) {
+  const one = (k) => asyncCycle({ t1: P.t1Dec, t2: P.t2Down, t3: P.t3Reset, t4: P.t4Up, t5: P.t5Blue, over: P.tOver, period: 1 / P.fs, k }).conversion(d.decisions);
+  return { median: one(1), late: one(P.kSlow) };
 }
 
 /** One grid point: Cu (fF) and smallest step. Returns one row per output width. */
@@ -43,7 +37,7 @@ export function evaluatePoint(P0, cuF, smallest, { arrayGain = true, chips = 2, 
     const timeOk = t.median <= 1 / P.fs;
     return {
       cu: cuF, smallest, outBits: ob, weights: d.weights, stepW: d.stepW, decisions: d.decisions, units: d.units, cdac: d.cdac, cm: d.cm, area: ((d.memCaps * d.cm + d.cdac) * P.routing) / P.density,
-      enob: b.enob, tolOk, tConv: t.median, late: t.late, timeOk, pdk: cuF >= 35, ok: tolOk && b.enob >= P.enobAim,
+      enob: b.enob, tolOk, tConv: t.median, late: t.late, timeOk, slowOk: t.late <= 1 / P.fs, pdk: cuF >= 35, ok: tolOk && b.enob >= P.enobAim,
     };
   });
 }

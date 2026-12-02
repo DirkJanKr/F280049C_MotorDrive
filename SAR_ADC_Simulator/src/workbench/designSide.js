@@ -1,59 +1,96 @@
-// The inspector: one set of design values, the same on every page and in the same order.
-// A page only decides which groups start open and may add values that matter on that page alone.
-// A value a page lifts to the top is left out of its own group on that page.
-// The CDAC weights are not here: they are set in one place, SAR ADC > Weights.
+// The inspector: only the values that drive this page, each with what it moves (cause and effect).
+// Every other value is on the Values page. The CDAC weights are set in one place, SAR ADC > Weights.
 
-import { group, knobs, num } from './kit.js';
-
-const GROUPS = [
-  ['target', 'Target', ['enobAim', 'bits', 'fs', 'fullScale']],
-  ['balance', 'Charge balance', ['cm', 'alpha', 'lsbPerUnit', 'cpar']],
-  ['caps', 'Capacitors', ['capCdac', 'aMom', 'capMem', 'momDensity', 'pairSigma', 'density', 'cuMin', 'routing', 'slotCal']],
-  ['weights', 'Weight design (MATLAB 7b)', ['nTau', 'minWait', 'lastSettle', 'gainMargin', 'decMargin']],
-  ['comparator', 'Comparator', ['compNoise', 'vosCal', 'vos', 'tComp', 'tauReg', 'kick', 'vinCm', 'calRange', 'gmId', 'tLogic']],
-  ['beam', 'Beamformer', ['channels', 'pitch', 'steer', 'delayStep', 'memCells', 'cellQ']],
-  ['reference', 'Reference and supply', ['tIntShare', 'rsvRatio', 'vdd']],
-  ['chip', 'Chip', ['chipW', 'chipH']],
-  ['sim', 'Simulation', ['seed', 'chips']],
-];
+import { group, knob, num } from './kit.js';
 
 const BUCKET = (ui) => `<label class="chk"><input type="checkbox" id="useOff" ${ui.useOff ? 'checked' : ''}/> include the offset before calibration</label><label class="chk"><input type="checkbox" id="useNoise" ${ui.useNoise ? 'checked' : ''}/> include comparator noise</label><label class="chk"><input type="checkbox" id="useChip" ${ui.useChip ? 'checked' : ''}/> use the simulated chip (mismatch)</label>`;
 
+const EFFECT = {
+  momCase: 'worse matching → binary DNL above ½ LSB → redundancy must absorb more',
+  capCdac: 'MOM: symmetric plate parasitics, less dense; MIM: denser, matching measured on silicon',
+  pairSigma: 'MIM pair matching per area → sets every matching case',
+  density: 'capacitance per area → area of the CDAC and the memory cells',
+  momDensity: 'MOM density against MIM → MOM area, and its matching per capacitance',
+  aMom: 'used only by the stand-in case',
+  cuMin: 'smallest unit capacitor → matching of the small steps, and area',
+  compNoise: 'more noise → lower ENOB; less noise → larger C Di, slower or more current',
+  vosCal: 'offset left after calibration → eats tolerance at every decision',
+  vos: 'raw offset → the range the calibration must cover',
+  cm: 'larger C M → less kT/C noise, larger C DAC at alpha 1, more area',
+  alpha: 'larger alpha → more signal at the comparator, larger V REF and reference charge',
+  channels: 'more channels → more charge per sample, larger C DAC',
+  fullScale: 'larger full scale → larger Q LSB',
+  cpar: 'parasitic on the summing nodes → less signal at the comparator',
+  enobAim: 'the target every check compares with',
+  nTau: 'fewer time constants per step → shorter settling, needs more redundancy',
+  gainMargin: 'margin on the total weight → overrange against gain errors',
+  decMargin: 'margin per decision → safety on top of mismatch and offset',
+  rawDecisions: 'raw decisions off chip → no rounding on chip',
+  outBits: 'output word width → the rounding loss',
+  calMethod: 'how the weights are corrected → what is left after calibration',
+  jitter: 'clock jitter → noise from timing',
+  seed: 'random draw of the simulated chip',
+  chips: 'how many chips the Monte Carlo draws',
+  t1Dec: 'longer → longer bit cycle → fewer decisions fit',
+  t2Down: 'longer → longer bit cycle, but a longer settling window',
+  t3Reset: 'longer → longer bit cycle, but a longer settling window',
+  t4Up: 'longer → longer bit cycle, but a longer settling window',
+  t5Blue: 'longer → the switch closes later → shorter settling window',
+  kSlow: 'slow corner → every delay this much longer',
+  tOver: 'read, short and reset → time not left for decisions',
+  ron: 'unit switch resistance → settling time; must fit the window',
+  ronW: 'R on × W of your switch → the width a resistance needs',
+  vinCm: 'input common mode → offset and speed of the input pair',
+  kick: 'kickback charge → error on the nodes at every decision',
+  vdd: 'supply → speed and swing',
+  fs: 'sample rate → the period every conversion must fit',
+  pitch: 'element pitch → delay per element when steering',
+  steer: 'steering angle → longest delay → memory cells needed',
+  delayStep: 'delay step → rounding of the beam delays',
+  memCells: 'memory cells per channel → longest delay that fits',
+  rxFocus: 'receive focus → delay profile',
+  f0: 'centre frequency → band and tones that matter',
+  fbw: 'bandwidth → band and tones that matter',
+  capMem: 'memory capacitor type → tones from cell mismatch',
+  cellQ: 'extra charge per cell → offset tones',
+  tIntShare: 'share time of the reservoir → reference settling',
+  rsvRatio: 'reservoir to CDAC ratio → reference droop',
+  iqTaps: 'filter taps → selectivity', iqCut: 'filter cut-off → band kept', iqDecim: 'decimation → output rate', iqTest: 'test tone',
+};
+
 const PAGE = {
-  balance: { open: ['balance', 'target'] },
-  redundancy: { open: ['weights', 'comparator'], extra: ['rawDecisions'] },
-  budget: { open: ['target', 'comparator', 'balance'], extra: ['outBits', 'temperature', 'jitter', 'calMethod', 'f0', 'fbw'] },
-  power: { open: ['target', 'balance', 'reference'] },
-  sar: { open: ['comparator', 'weights'], extra: ['rawDecisions'], html: (ui) => group('In the step-by-step view', BUCKET(ui), true) },
-  levels: { open: ['caps', 'sim'], extra: ['outBits'] },
-  matching: { open: ['caps'] },
-  mismatch: { open: ['caps', 'balance', 'sim', 'chip'] },
-  offset: { open: ['balance', 'comparator'] },
-  cockpit: { open: ['target'] },
-  tones: { open: ['beam', 'caps', 'balance'], extra: ['f0', 'fbw'] },
-  why: { open: ['weights', 'comparator'] },
-  beamformer: { open: ['beam'], extra: ['rxFocus', 'c', 'f0', 'fbw'] },
-  chen: { open: ['target', 'beam'] },
-  logic: { extra: ['tSample', 'tLogic', 'tauDac', 'ibias', 'gmId', 'cload', 'vfinal'] },
-  timing: { open: ['weights', 'comparator'], extra: ['ron', 'swSize', 'tSample', 'fs', 'cpar', 'vosCal'] },
-  comparator: { open: ['comparator', 'weights'], extra: ['vdd', 'temperature'] },
-  reference: { open: ['balance', 'reference'], extra: ['jitter'] },
-  iq: { extra: ['iqTaps', 'iqCut', 'iqDecim', 'iqTest', 'f0', 'fbw'] },
+  cockpit: ['momCase', 'compNoise', 'vosCal', 'cm', 'enobAim'],
+  balance: ['cm', 'alpha', 'channels', 'fullScale', 'cpar'],
+  budget: ['compNoise', 'vosCal', 'momCase', 'cm', 'jitter', 'outBits', 'calMethod'],
+  power: ['cm', 'alpha', 'fs', 'vdd'],
+  why: ['momCase', 'vos', 'vosCal', 'nTau'],
+  redundancy: ['momCase', 'nTau', 'gainMargin', 'decMargin', 'vosCal', 'rawDecisions'],
+  sar: ['vosCal', 'compNoise', 'rawDecisions'],
+  levels: ['outBits', 'momCase', 'seed'],
+  matching: ['momCase', 'capCdac', 'pairSigma', 'density', 'momDensity', 'aMom'],
+  mismatch: ['momCase', 'capCdac', 'cuMin', 'chips', 'seed'],
+  offset: ['vos', 'vosCal', 'alpha'],
+  comparator: ['compNoise', 'vosCal', 'vos', 't1Dec', 't3Reset', 'vinCm', 'kick'],
+  beamformer: ['channels', 'pitch', 'steer', 'delayStep', 'memCells', 'rxFocus', 'f0'],
+  tones: ['capMem', 'cm', 'channels', 'cellQ', 'f0', 'fbw'],
+  chen: ['fs', 'channels'],
+  logic: ['t1Dec', 't2Down', 't3Reset', 't4Up', 't5Blue'],
+  timing: ['t1Dec', 't2Down', 't3Reset', 't4Up', 't5Blue', 'kSlow', 'tOver', 'ron', 'ronW', 'nTau'],
+  reference: ['alpha', 'tIntShare', 'rsvRatio', 'jitter'],
+  iq: ['iqTaps', 'iqCut', 'iqDecim', 'iqTest', 'f0', 'fbw'],
 };
 
 export function designSide(store, pageId) {
-  const cfg = PAGE[pageId] || {};
+  const ids = PAGE[pageId];
+  if (!ids) return '';
   const used = new Set();
   const w = store.ctx.d.weights;
-  let h = `<p class="ks pad">Design values. The same list on every page; change a value anywhere and every page follows.</p>
-    <p class="ks pad">Weights: <b>${w.slice(0, 4).map((x) => num(x, 1)).join(' ')} …</b> (${store.ctx.d.decisions} decisions). <a href="#redundancy">Set them on SAR ADC › Weights</a>.</p>`;
-  if (cfg.extra) h += group('Only on this page', knobs(store.values, cfg.extra, used), true);
-  if (cfg.html) h += cfg.html(store.ui);
-  // a value shown under 'Only on this page' is not repeated in its group, so no value has two knobs on one page
-  const shown = new Set(cfg.extra || []);
-  for (const [id, title, ids] of GROUPS) {
-    const rest = ids.filter((x) => !shown.has(x));
-    if (rest.length) h += group(title, knobs(store.values, rest, used), (cfg.open || []).includes(id));
+  let h = `<p class="ks pad">Change a value and every page follows. All other values: <a href="#values">Values</a>. Weights <b>${w.slice(0, 4).map((x) => num(x, 1)).join(' ')} …</b> (${store.ctx.d.decisions} decisions): <a href="#redundancy">SAR ADC › Weights</a>.</p>`;
+  for (const id of ids) {
+    const v = store.values.find((x) => x.id === id);
+    if (!v) continue;
+    h += knob(v, used) + (EFFECT[id] ? `<p class="eff">${EFFECT[id]}</p>` : '');
   }
+  if (pageId === 'sar') h += group('In the step-by-step view', BUCKET(store.ui), true);
   return h;
 }

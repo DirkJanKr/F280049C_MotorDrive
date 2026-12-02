@@ -66,9 +66,10 @@ test('beamformer gain: switching it off makes the cell kT/C charge √N larger',
 });
 
 const withCap = (cap) => { const v = createValues(); v.find((x) => x.id === 'capCdac').value = cap; return v; };
+const standIn = () => { const v = createValues(); v.find((x) => x.id === 'momCase').value = 'stand-in (27 Nov, outdated)'; return v; }; // the 27 Nov tests check the stand-in on purpose
 
 test('MOM CDAC (27 Nov): binary passes decision 1 on matching, but not every decision', () => {
-  const bin = design(createValues(), { weightMode: 'custom', customWeights: '256, 128, 64, 32, 16, 8, 4, 2, 1' });
+  const bin = design(standIn(), { weightMode: 'custom', customWeights: '256, 128, 64, 32, 16, 8, 4, 2, 1' });
   assert.equal(bin.tolNeed[0].ok, true);
   assert.ok(bin.tolNeed[0].mismatch < 0.35);
   assert.equal(bin.checks.find((k) => k.id === 'tol').state, 'bad');
@@ -174,7 +175,7 @@ test('every value has a status S, D, A or U', () => {
 });
 
 test('MOM CDAC (27 Nov): calibrated weights stay close to whole numbers, so 12 output bits gain little', () => {
-  const v = createValues();
+  const v = standIn();
   const a = design(v, ui);
   v.find((x) => x.id === 'outBits').value = 12;
   const b = design(v, ui);

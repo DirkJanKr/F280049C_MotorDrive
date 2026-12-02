@@ -68,7 +68,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .rail a .nd.bad { background: var(--bad); } .rail a .nd.warn { background: var(--warn); }
 aside.side { grid-area: side; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 6px 14px 18px; position: sticky; top: calc(env(safe-area-inset-top, 0px) + 62px); max-height: calc(100vh - 78px); overflow-y: auto; scrollbar-width: thin; }
 aside.side:empty { display: none; }
-aside.side::before { content: "Values on this page"; display: block; font: 600 10.5px var(--mono); text-transform: uppercase; letter-spacing: 0.09em; color: var(--muted); padding: 8px 0 2px; }
+aside.side::before { content: "What drives this page"; display: block; font: 600 10.5px var(--mono); text-transform: uppercase; letter-spacing: 0.09em; color: var(--muted); padding: 8px 0 2px; }
 
 /* status strip */
 .summary { display: flex; flex-wrap: nowrap; gap: 6px; overflow-x: auto; scrollbar-width: thin; padding-bottom: 2px; }
@@ -492,3 +492,8 @@ section.pg-now { border-left: 3px solid var(--an, #1565c0); }
 .srcbar { display: flex; height: 12px; border-radius: 2px; overflow: hidden; margin: 6px 0; }
 .srcbar span { display: block; height: 100%; }
 @media (max-width: 700px) { .sens { grid-template-columns: minmax(0, 1fr) 54px; } .sens .bar, .sens .sh2:nth-child(3), .sens .sh2:nth-child(4) { display: none; } }
+
+/* 2 Dec: the inspector shows only what drives the page, each value with its effect */
+.side .eff { font-size: 12px; color: var(--ink); margin: -2px 0 10px; line-height: 1.35; border-left: 2px solid var(--trace); padding-left: 7px; }
+/* 2 Dec: cards removed for now (decided values, checks done once, plans dropped); delete a line to bring one back */
+.card:has(#blAlpha), .card:has(#blPhi), .card:has(#blChen), .card:has(#bgSweep), .card:has(#cmTab), .card:has(#spiceCmp), .card:has(#lmsMu), .card:has(#osRab), .card:has(#rdMax) { display: none; }

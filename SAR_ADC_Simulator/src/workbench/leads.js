@@ -44,7 +44,7 @@ const LEADS = {
   matching: { q: 'Does a binary CDAC of this size match well enough?', a: (c) => [`3σ DNL ${num(3 * 2 ** (c.P.bits - 1) * (c.P.aC / 100) / Math.sqrt(c.P.cdacBalance * 1e15), 2)} LSB`, `binary needs ${eng((6 * 2 ** (c.P.bits - 1) * (c.P.aC / 100)) ** 2 * 1e-15, 'F')} for 3σ DNL below ½ LSB (2^(B−1) A C / √C DAC, MATLAB step 5)`] },
   cockpit: { q: 'Where does the design stand, and what should be confirmed next?', a: (c) => [`ENOB ${num(c.budget.enob, 2)}`, `${c.checks.filter((k) => k.state === 'bad').length} checks fail, ${c.d.decisions} decisions`] },
   tones: { q: 'How large are the tones from the memory cells, and which ones matter?', a: (c) => [`σ cap ${num(c.P.aCMem / Math.sqrt(c.d.cm * 1e15), 3)} %`, 'gain tones follow the echo; injection tones do not'] },
-  why: { q: 'What does redundancy buy, now that matching does not need it?', a: (c) => [`${c.d.decisions} decisions`, 'speed against binary, offset it absorbs, the need per decision'] },
+  why: { q: 'What does redundancy buy, now that the real matching needs it?', a: (c) => [`${c.d.decisions} decisions`, 'speed against binary, offset it absorbs, the need per decision'] },
   mismatch: { q: 'What does mismatch do to a real chip, before and after calibration?', a: firstReadout('mmro') },
   offset: { q: 'How much comparator offset can the redundancy repair?', a: (c) => [eng(offsetLimit(c), 'V'), `after calibration, with mismatch, settling and the decision margin (MATLAB 7f); the tolerance alone would allow ${eng(absorbedOffset(c.d), 'V')}`] },
   beamformer: { q: 'How many memory cells does the longest delay need?', a: (c) => [`${c.need.m} cells`, `longest delay ${eng(c.tauMax, 's')}, ${c.P.memCells} set`] },

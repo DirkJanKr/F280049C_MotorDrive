@@ -5,6 +5,8 @@
 
 import { fill, widthOf, plot, readouts, explain, eng, num, COL, statusChip } from '../kit.js';
 import { siOf, mismatchCoefficient } from '../design.js';
+import { card } from '../kit.js';
+import { builderConstants, stepWaits } from '../../zaan/model/weightBuilder.js';
 import { createRng } from '../../model/rng.js';
 
 const memo = {};
@@ -65,7 +67,7 @@ export const page = {
   id: 'matching',
   title: 'CDAC matching',
   main() {
-    return `<section class="card wide"><header><h3>Does a binary CDAC of this size match well enough?</h3></header><div class="cbody" id="cmRead"></div></section>
+    return `${card('mtCase', 'MOM matching after the foundry answer of 2 Dec: what each case does', '', 'wide')}<section class="card wide"><header><h3>Does a binary CDAC of this size match well enough?</h3></header><div class="cbody" id="cmRead"></div></section>
       <div class="grid2"><section class="card"><header><h3>3σ DNL against the CDAC size</h3></header><div class="cbody" id="cmCurve"></div><p class="cap" id="cmCurve-cap"></p></section>
       <section class="card"><header><h3>Monte Carlo: width of the mid-scale code</h3></header><div class="cbody" id="cmMc"></div><p class="cap" id="cmMc-cap"></p></section></div>
       <section class="card wide"><header><h3>Theory against simulation</h3></header><div class="cbody" id="cmTab"></div></section>
@@ -81,6 +83,7 @@ export const page = {
       ])}`;
   },
   update(store, ctx) {
+    drawCase(store, ctx);
     const { P } = ctx;
     const v = store.values;
     const aMom = siOf(v, 'aMom');
@@ -126,3 +129,22 @@ export const page = {
     </tbody></table></div><p class="cap">The 3σ rule looks at one code; over all 1022 codes the worst one is larger, so fewer chips keep every code inside ½ LSB than the 99.7 % of one code. With MOM, matching alone no longer asks for redundancy or calibration (see SAR ADC, Why redundancy).</p>`);
   },
 };
+
+/** The foundry cases of 2 Dec: A C, the binary 3 sigma DNL, and whether the weights in use keep room at every decision. */
+function drawCase(store, ctx) {
+  const { P, d } = ctx;
+  const md = siOf(store.values, 'momDensity');
+  const mim = P.aCMem;
+  const cases = [['stand-in (27 Nov, outdated)', siOf(store.values, 'aMom') * 100], ['foundry baseline', mim * Math.sqrt(md)], ['foundry worst case', 3 * mim * Math.sqrt(md)], ['MIM, for comparison', mim]];
+  const cdacF = d.cdac * 1e15;
+  const wOpts = { vos: P.vosCal, dMargin: P.decMargin, lastErr: P.lastSettle, minWait: P.minWait };
+  const rows = cases.map(([name, a]) => {
+    const dnl = (3 * 2 ** (P.bits - 1) * (a / 100)) / Math.sqrt(cdacF);
+    const ws = stepWaits(d.weights, wOpts, builderConstants({ ...P, aC: a }, d));
+    const ok = ws.every((x) => x.n !== null);
+    const now = name === P.momCase || (P.capCdac === 'MIM' && name.startsWith('MIM'));
+    return `<tr${now ? ' class="grp"' : ''}><td>${name}${now ? ' (in use)' : ''}</td><td class="num">${num(a, 2)}</td><td class="num">${num(dnl, 2)} LSB</td><td>${dnl < 0.5 ? '<span class="tbv ok"><b>passes</b></span>' : '<span class="tbv bad"><b>fails</b></span>'}</td><td>${ok ? `<span class="tbv ok"><b>yes</b></span> longest wait ${num(Math.max(...ws.map((x) => x.n)), 1)} τ` : '<span class="tbv bad"><b>no room</b></span> at some decision'}</td></tr>`;
+  }).join('');
+  fill('mtCase', `<div class="tablewrap"><table class="tbl"><thead><tr><th>Case</th><th class="num">A C [% √fF]</th><th class="num">Binary 3σ DNL</th><th>Binary below ½ LSB?</th><th>Weights in use: room at every decision?</th></tr></thead><tbody>${rows}</tbody></table></div>`,
+    `The foundry (2 Dec): the MOM mismatch model is not based on silicon; design with the MIM coefficient per area as baseline and three times that as worst case. At the MOM density (${num(md, 2)} × MIM) that is 0.5 × and 1.5 × the MIM A C at the same capacitance. Cause and effect: worse matching → each step's charge is less certain → a binary CDAC of ${eng(d.cdac, 'F')} misses codes (3σ DNL = 3 · 2^(B−1) · A C / √C DAC above ½ LSB) → redundancy absorbs it, as long as every decision keeps room. Choose the case in the side panel; every page follows. Workbench estimates: confirm with MATLAB steps 5, 7b and 8.`);
+}

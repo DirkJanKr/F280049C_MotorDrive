@@ -64,7 +64,7 @@ export const SEED = [
   choice('capCdac', 'cdac', 'CDAC capacitor', 'MOM', ['MOM', 'MIM'], 'U', '27 Nov; 2 Dec: the far better MOM matching was the model only, not silicon (foundry)', 'MIM uses the pair figure above'),
   num('aMom', 'cdac', 'MOM matching A C of one capacitor', 1.03, '% √fF', 0.01, '1', [0.1, 5, 0.01], 'U', '27 Nov stand-in, not the PDK value; outdated since 2 Dec, see MOM matching case'),
   choice('capMem', 'cdac', 'Memory cell capacitor', 'MIM', ['MIM', 'MOM'], 'U', '27 Nov: MIM for its density'),
-  choice('momCase', 'cdac', 'MOM matching case', 'stand-in (27 Nov, outdated)', ['stand-in (27 Nov, outdated)', 'foundry baseline', 'foundry worst case'], 'U', '2 Dec: the MOM model is not silicon-based; the foundry advises the MIM coefficient per area as baseline and three times that as worst case', 'baseline and worst case follow from the MIM pair figure and the MOM density'),
+  choice('momCase', 'cdac', 'MOM matching case', 'foundry baseline', ['stand-in (27 Nov, outdated)', 'foundry baseline', 'foundry worst case'], 'U', '2 Dec: the MOM model is not silicon-based; the foundry advises the MIM coefficient per area as baseline and three times that as worst case', 'baseline and worst case follow from the MIM pair figure and the MOM density'),
   num('momDensity', 'cdac', 'MOM density relative to MIM', 0.25, '×', 1, '1', [0.05, 1, 0.05], 'A', 'MIM about 4 times denser (27 Nov)'),
   num('density', 'cdac', 'Capacitor density', 2, 'fF/µm²', 1e-3, 'F/m²', [0.5, 10, 0.1], 'S', 'PDK mim5_2', 'the pair mismatch follows the area of a capacitor: at another density the same capacitance has another area'),
   num('cuMin', 'cdac', 'PDK minimum capacitor', 35, 'fF', 1e-15, 'F', [5, 100, 1], 'S', 'PDK mim5_2'),
@@ -107,6 +107,7 @@ export const SEED = [
   num('t5Blue', 'timing', 'Number 5: decision to CDAC switch (DFF and driver)', 511, 'ps', 1e-12, 's', [20, 3000, 1], 'A', 'Wang 2026 Table 3.4 p. 32, CPOUT to CP/N, post-layout (schematic 374 ps)'),
   num('tOver', 'timing', 'Read, node short and CDAC reset per conversion', 0.57, 'ns', 1e-9, 's', [0, 5, 0.01], 'A', 'workbench estimate (timeline of 1 Dec)'),
   num('kSlow', 'timing', 'Slow corner factor on all delays', 1.4, '×', 1, '1', [1, 3, 0.05], 'A', 'standard cells at ss 85 °C against tt; the measured value stays local (NDA)'),
+  num('ronW', 'timing', 'R on × W of one CDAC switch (Cadence)', null, 'Ω·µm', 1e-6, 'Ω·m', [100, 20000, 10], 'A', 'not measured yet: one switch at the node common mode, V DS near 0; keep it local (NDA)'),
   num('jitter', 'timing', 'Sampling clock jitter', 1, 'ps rms', 1e-12, 's', [0, 20, 0.1], 'A', 'illustrative'),
 
   num('tIntShare', 'reference', 'T int share of the clock period', 0.75, '', 1, '1', [0.25, 0.95, 0.05], 'S', 'Chen 2018, p. 3056: T int = 25 ns = 3/4 of the period', 'the CDAC precharge current flows for T int = share / fs'),

@@ -55,15 +55,16 @@ const PAGES = [
   tabs('g-sar', 'SAR ADC', [[whyPage, 'Why redundancy'], [redPage, 'Weights'], [sar, 'Conversion'], [levelsPage, 'Levels and rounding']]),
   tabs('g-mismatch', 'Mismatch', [[matchingPage, 'CDAC matching'], [mismatch, 'Monte Carlo and area']]),
   offsetPage, comparatorPage, tabs('g-beam', 'Beamformer', [[beamformer, 'Delays and cells'], [tonesPage, 'Mismatch tones']]),
-  tabs('g-timing', 'Timing', [[chenPage, 'Clock sequence after Chen'], [logic, 'Self-timed logic'], [timing, 'Timing budget']]),
+  tabs('g-timing', 'Timing', [[timing, 'Bit cycle and decisions'], [logic, 'Self-timed logic'], [chenPage, 'Clock sequence after Chen']]),
   refPage, iqPage, valuesPage, sourcesPage,
 ];
 // The rail: pages grouped, the blocks in the order the signal passes them. checks: ids whose state marks the page.
 const NAV = [
   ['Overview', [['cockpit', []], ['progress', []], ['system', []]]],
-  ['Signal chain', [['g-beam', ['cells']], ['balance', []], ['g-sar', ['cover', 'tol', 'small', 'dec']], ['comparator', []], ['reference', []], ['iq', []]]],
-  ['Error budget', [['g-budget', ['enob']], ['g-mismatch', []], ['offset', []]]],
-  ['Time', [['g-timing', []]]],
+  ['Now: CDAC and matching', [['balance', []], ['g-mismatch', []], ['g-sar', ['cover', 'tol', 'small', 'dec']], ['offset', []]]],
+  ['Now: time', [['g-timing', []], ['comparator', []]]],
+  ['Error budget', [['g-budget', ['enob']]]],
+  ['Later (kept for the thesis)', [['g-beam', ['cells']], ['reference', []], ['iq', []]]],
   ['Record', [['values', []], ['sources', []]]],
 ];
 const TAPEOUT = Date.UTC(2027, 2, 31);

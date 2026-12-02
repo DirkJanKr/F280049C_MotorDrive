@@ -15,8 +15,8 @@ export const page = {
   id: 'why',
   title: 'Why redundancy',
   main() {
-    return `<section class="card wide"><header><h3>With MOM, mismatch no longer needs redundancy. What does?</h3></header><div class="cbody" id="whyRead"></div></section>
-      <div class="grid2"><section class="card"><header><h3>1. Speed: conversion time against r</h3></header><div class="cbody" id="whySpeed"></div><p class="cap" id="whySpeed-cap"></p></section>
+    return `<section class="card wide"><header><h3>With the real MOM matching (2 Dec), mismatch needs redundancy again. What else does it buy?</h3></header><div class="cbody" id="whyRead"></div></section>
+      <div class="grid2"><section class="card"><header><h3>1. Speed, in the older series view (in the self-timed loop the settling hides in the window: see Timing)</h3></header><div class="cbody" id="whySpeed"></div><p class="cap" id="whySpeed-cap"></p></section>
       <section class="card"><header><h3>2. Comparator offset it can absorb</h3></header><div class="cbody" id="whyOff"></div><p class="cap" id="whyOff-cap"></p></section></div>
       <section class="card wide"><header><h3>3. What each decision of the current weights needs</h3></header><div class="cbody" id="whyNeed"></div><p class="cap" id="whyNeed-cap"></p></section>
       ${explain('The reasons in one story', [

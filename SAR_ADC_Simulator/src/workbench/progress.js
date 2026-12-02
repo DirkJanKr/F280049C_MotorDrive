@@ -43,7 +43,7 @@ export const PHASES = [
   },
   {
     title: 'Comparator (Cadence)',
-    status: 'now',
+    status: 'next',
     why: 'The comparator sets the time per decision and the noise floor at the last decisions; its delay ratio r decides between 12 and 13 decisions.',
     steps: [
       ['gm/ID slides (ET4252) read', 'done', [['gm/ID notes', GH + 'Zaan_MATLAB/gmid/README.md']]],
