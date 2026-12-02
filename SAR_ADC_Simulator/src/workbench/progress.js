@@ -2,15 +2,15 @@
 // Kept by hand together with WHERE_WE_ARE.md at the repo root (same content, this one with links).
 // status: done, now, next, later. links: [label, href]; '#id' is a workbench page.
 
-export const UPDATED = '27 Nov 2026';
+export const UPDATED = '2 Dec 2026';
 
 const GH = 'https://github.com/DirkJanKr/F280049C_MotorDrive/blob/claude/sar-adc-charge-simulator-tb6qdh/';
 const m = (file) => GH + 'Zaan_MATLAB/steps/' + file;
 
 export const NOW = {
-  title: 'Comparator in Cadence (gm/ID sizing first)',
-  why: 'MATLAB has given the comparator its specification (smallest input, noise, offset, kickback, time per decision). The open choices that remain (12 or 13 decisions, switch size, noise target) all wait for real comparator numbers, so the comparator is the bottleneck of the design now.',
-  links: [['Weight design method (supervisor meeting)', 'https://claude.ai/artifact/6Gu4HmfiHjnYApi2Lp8x7b'], ['Comparator specification', '#comparator'], ['Timing table', '#timing'], ['gm/ID tables', GH + 'Zaan_MATLAB/gmid/README.md']],
+  title: 'MATLAB redo with the real matching, then how many decisions fit',
+  why: 'The foundry says the MOM model is not silicon-based (2 Dec), so the CDAC must be checked again with the foundry baseline and worst case (MATLAB steps 5, 7b and 8). Redundancy and calibration stay. How many decisions fit in 25 ns is then a comparator question: the bit cycle is the comparator plus the clock gates passed twice, and the CDAC settles inside that cycle.',
+  links: [['Bit cycle and decisions that fit', '#timing'], ['MOM matching case', '#matching'], ['Comparator specification', '#comparator']],
 };
 
 export const PHASES = [
@@ -89,6 +89,19 @@ export const PHASES = [
       ['Receive focus and cells needed (formula change needs approval)', 'later', [['Beamformer', '#beamformer']]],
       ['Reference: Guo reservoir, V REF external (decided 18 Nov)', 'done', [['Reference', '#reference']]],
       ['IQ demodulator after the converter', 'later', [['IQ', '#iq']]],
+    ],
+  },
+  {
+    title: 'Timing of one bit and the Cadence flow (2 Dec)',
+    status: 'now',
+    why: 'The comparator clocks itself: its decision starts the clock path (numbers 2 and 4: AND2, NAND3, buffer and inverter, passed twice per bit) and the logic path (5: DFF and switch driver). The CDAC settles in the window 2 + 3 + 4 − 5, so settling costs no time while it fits; redundancy then only shrinks the switch, and every extra decision costs a whole bit cycle.',
+    steps: [
+      ['Cadence flow: circuit, symbol, testbench, ADE outputs, netlist checks', 'done', []],
+      ['Clock path simulated at typical and slow (numbers local, NDA)', 'done', [['Bit cycle', '#timing']]],
+      ['Matching answer: MOM model not silicon-based; redundancy and calibration stay', 'done', [['MOM matching case', '#matching']]],
+      ['MATLAB steps 5, 7b and 8 with the foundry baseline and worst case', 'now', []],
+      ['Blue path at gate level, one problem per session; then number 5 in Cadence', 'next', []],
+      ['Comparator for speed: it sets how many decisions fit', 'later', [['Comparator', '#comparator']]],
     ],
   },
 ];

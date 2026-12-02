@@ -2,7 +2,7 @@
 // No comparator or logic delay is assumed. The switch resistance is not set, so it is swept.
 
 import { card, fill, widthOf, plot, explain, eng, num, esc, COL } from '../kit.js';
-import { timingCase, timingCases, stepCaps, stepSettling, PRIOR, cycleOf, MARGINAL } from '../../zaan/model/timingBudget.js';
+import { timingCase, timingCases, stepCaps, stepSettling, settlingPerOhm, asyncCycle, PRIOR, cycleOf, MARGINAL } from '../../zaan/model/timingBudget.js';
 import { timeTable, builderConstants, stepWaits } from '../../zaan/model/weightBuilder.js';
 import { changed } from '../store.js';
 
@@ -34,6 +34,12 @@ function allowOf(ctx) {
   return ctx.tolNeed.map((r) => r.allow);
 }
 
+/** The asynchronous bit cycle with numbers 1 to 5 from the side panel, at typical (k = 1) or at the slow corner (k = slow factor). */
+export function bitCycle(ctx, slow = false) {
+  const P = ctx.P;
+  return asyncCycle({ t1: P.t1Dec, t2: P.t2Down, t3: P.t3Reset, t4: P.t4Up, t5: P.t5Blue, over: P.tOver, period: 1 / P.fs, k: slow ? P.kSlow : 1, offsetCmp: true });
+}
+
 const caseName = (k) => `${k.decisions} decisions${k.offsetCmp ? ' + offset comparison' : ''}`;
 const refName = (k) => (k.scheme === 'pingpong' ? 'two CDACs' : 'reservoir');
 const ns = (t) => `${num(t * 1e9, 2)} ns`;
@@ -43,9 +49,10 @@ export const page = {
   id: 'timing',
   title: 'Timing budget',
   main() {
-    return `${card('tbTable', 'Settling per step against decisions and conversion time (MATLAB step 7b)', '', 'wide')}
+    return `${card('tbCycle', 'Bit cycle of the asynchronous loop and the decisions that fit (numbers 1 to 5)', '', 'wide')}
+      ${card('tbTable', 'Settling per step against decisions and conversion time (MATLAB step 7b, settling in series)', '', 'wide')}
       ${card('tbWaits', 'The wait after every step of the weights in use (MATLAB step 7b2)', '', 'wide')}
-      ${card('tbSwitch', 'Unit switch: the largest on-resistance the settling allows', '', 'wide')}
+      ${card('tbSwitch', 'Unit switch in the older view: settling after comparator and logic, in series', '', 'wide')}
       ${card('tbBars', 'How one clock period is spent, per case', '', 'wide')}
       ${card('tbVerdict', 'Time left per decision for comparator plus logic, and the verdict', '', 'wide')}
       ${card('tbSweep', 'Time left per decision against switch resistance', '', 'wide')}
@@ -67,6 +74,7 @@ export const page = {
     const cases = timingCases(d, P, ron, mode, allowOf(ctx));
     drawTable(store, ctx);
     drawSwitch(ctx);
+    drawCycle(ctx);
 
     // 1. bars
     const w = widthOf('tbBars', 1000);
@@ -214,4 +222,26 @@ function drawWaits(ctx, K, wOpts, tauU) {
   const rows = w.map((wk, k) => [`${k + 1}`, `${num(wk, 2)} LSB`, `${num(ws[k].room, 2)} LSB${ws[k + 1] === undefined ? '' : ''}`, ws[k].n === null ? '<b class="bad">no room</b>' : `${num(ws[k].n, 2)} τ`, ws[k].n !== null && tauU ? eng(ws[k].n * tauU, 's') : '']);
   fill('tbWaits', table(['Step', 'Weight', 'Room at the next decision', 'Wait', 'Wait with your switch'], rows),
     `The unsettled part of a step, w e^(−n), must fit in the room the next decision has left: room = tolerance − mismatch − offset − margin (the last decisions: ${num(P.lastSettle, 2)} LSB). So n = ln(w / room), at least ${num(P.minWait, 1)} τ. In total ${num(sum, 1)} τ, against ${num(w.length * P.nTau, 1)} τ with ${num(P.nTau, 1)} τ after every step. Every step has the same τ (one unit cell with its own switch); only the wait differs, set by the self-timed delay of each decision. ${tauU ? '' : 'Set the switch resistance in the side panel to see the waits in ns.'}`);
+}
+
+/** Numbers 1 to 5 of the asynchronous loop: the bit cycle, the settling window, the decisions that fit and the unit switch the window allows. */
+function drawCycle(ctx) {
+  const { d, P } = ctx;
+  const t = bitCycle(ctx, false);
+  const s = bitCycle(ctx, true);
+  const n = d.decisions;
+  const st = settlingPerOhm(stepCaps(d), 'unit', allowOf(ctx));
+  const red = Math.max(...st.map((x) => x.kRed));
+  const bin = Math.max(...st.map((x) => x.kBin));
+  const fits = (c) => (c.conversion(n) <= 1 / P.fs + 1e-15 ? '<span class="tbv ok"><b>fits</b></span>' : '<span class="tbv bad"><b>too long</b></span>');
+  const r = (c, k) => (c.window > 0 ? eng(c.window / k, 'Ω') : 'no window');
+  const ps = (x) => num(x * 1e12, 0);
+  fill('tbCycle', table(['', 'Typical', `Slow (× ${num(P.kSlow, 2)})`, 'How'], [
+    ['Bit cycle', eng(t.cycle, 's'), eng(s.cycle, 's'), `1 + 2 + 3 + 4 = ${ps(P.t1Dec)} + ${ps(P.t2Down)} + ${ps(P.t3Reset)} + ${ps(P.t4Up)} ps: decide, clock gates down, reset, clock gates up`],
+    ['Settling window', eng(t.window, 's'), eng(s.window, 's'), `2 + 3 + 4 − 5: from the CDAC switch closing (5 = ${ps(P.t5Blue)} ps after the decision) to the next clock rise`],
+    ['Cycles that fit in one period', `${t.fit}`, `${s.fit}`, `(${eng(1 / P.fs, 's')} − read, short and reset ${eng(P.tOver, 's')}) / bit cycle, rounded down`],
+    ['Decisions that fit', `<b>${t.decisions}</b>`, `<b>${s.decisions}</b>`, 'one cycle goes to the offset comparison (Chen p. 118, decided 23 Nov)'],
+    [`These weights: ${n} decisions + offset`, `${eng(t.conversion(n), 's')} ${fits(t)}`, `${eng(s.conversion(n), 's')} ${fits(s)}`, 'read, short and reset + (decisions + 1) × bit cycle'],
+    ['Largest unit switch R on for the window: allowed error / ½ LSB', `${r(t, red)} / ${r(t, bin)}`, `${r(s, red)} / ${r(s, bin)}`, 'worst step of the settling network with one switch pair per unit capacitor; allowed error = what mismatch and offset leave of the tolerance. At the slow corner the switch is slower too: compare with R on at that corner'],
+  ]), 'The comparator clocks itself: its decision starts both the clock path (2 and 4: the gates, passed twice per bit) and the logic path (5: DFF and switch driver). The CDAC settles while the clock path runs, so <b>settling costs no time as long as it fits in the window</b>; redundancy then only makes the switch smaller, and every extra decision costs a whole bit cycle. Numbers 1 to 5 start at Wang 2026 post-layout (Table 3.3 and 3.4, p. 31 to 32); put your own Cadence values in the side panel and keep them local (NDA). The 7b table below puts settling in series after every decision: the older view, which overstates what redundancy saves in time (backlog 31).');
 }

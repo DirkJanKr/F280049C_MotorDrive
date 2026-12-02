@@ -40,6 +40,7 @@ function nudge(v) {
 
 // Values that change nothing in the context because only one page reads them; checked by grep in the audit.
 const PAGE_ONLY = {
+  t1Dec: 'Timing page (bit cycle)', t2Down: 'Timing page (bit cycle)', t3Reset: 'Timing page (bit cycle)', t4Up: 'Timing page (bit cycle)', t5Blue: 'Timing page (bit cycle)', tOver: 'Timing page (bit cycle)', kSlow: 'Timing page (bit cycle)',
   minWait: 'Timing page (wait per step)', lastSettle: 'Timing page (wait per step)', radix: 'Weights page generator', topUnits: 'Weights page generator', halvings: 'Weights page generator', tComp: 'Comparator page', tauReg: 'Comparator page', kick: 'Comparator page', vinCm: 'Comparator page', calRange: 'Comparator page', iqTaps: 'IQ page', iqDecim: 'IQ page and System page', iqCut: 'IQ page', iqTest: 'IQ page', chips: 'Monte Carlo page',
 };
 

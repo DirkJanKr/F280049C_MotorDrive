@@ -6,7 +6,7 @@ import { NAME } from './names.js';
 import { eng, num, esc } from './kit.js';
 import { absorbedOffset } from './pages/offset.js';
 import { offsetLimit } from './pages/comparator.js';
-import { mainCase } from './pages/timing.js';
+import { mainCase, bitCycle } from './pages/timing.js';
 import { NOW } from './progress.js';
 
 const NOW_T = NOW.title;
@@ -50,7 +50,7 @@ const LEADS = {
   beamformer: { q: 'How many memory cells does the longest delay need?', a: (c) => [`${c.need.m} cells`, `longest delay ${eng(c.tauMax, 's')}, ${c.P.memCells} set`] },
   chen: { q: 'How does the clock sequence of Chen 2018 fit in one 25 ns period?', a: firstReadout() },
   logic: { q: 'What must the self-timed logic do for every decision?', a: () => null },
-  timing: { q: 'How much time is left for the comparator and the logic in every decision?', a: (c) => { const k = mainCase(c); return [eng(k.perCycle, 's'), `${k.cycles} decisions, ${c.P.ron ? `switches of ${num(c.P.ron, 0)} Ω` : 'ideal switches (resistance not set)'}; Guo 2024 measured at most ${eng(25e-9 / 11, 's')} per cycle in 180 nm`]; } },
+  timing: { q: 'How many decisions fit in one period, and how long may the CDAC settle?', a: (c) => { const t = bitCycle(c), s = bitCycle(c, true); return [`${t.decisions} / ${s.decisions}`, `decisions fit at typical / slow corner (bit cycle ${eng(t.cycle, 's')} / ${eng(s.cycle, 's')}; the CDAC settles in a window of ${eng(t.window, 's')} at typical). Numbers 1 to 5 are Wang's until your Cadence values are set.`]; } },
   reference: { q: 'How much reference charge does each conversion take?', a: firstReadout('rfRo') },
   iq: { q: 'How much SNR is left after the IQ demodulator?', a: firstReadout() },
   values: { q: 'Which values are decided, and which are still assumptions?', a: (c, store) => [`${store.values.filter((v) => v.status === 'U').length} of ${store.values.length}`, 'values are my decision (U); the rest come from papers, derivations or assumptions'] },

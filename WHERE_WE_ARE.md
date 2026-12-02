@@ -65,6 +65,7 @@ Reply from the analog team: MOM matches about 2x better than MIM at the same cap
 - Before the architecture review (about 12 Dec, Smart Ultrasound group): test options (where and why); one page of decisions and open questions; ask whether on-chip calibration is wanted as a thesis block.
 - CDAC details, later: MOM or MIM (MOM has symmetric plate parasitics, Chen p. 113; MIM with common centroid and its unit size), halving parasitics and mismatch, charge injection (dummy switch), common-mode errors.
 - Ideas, parking: element-level enable and calibration in the beamformer (US group); mismatch tones counted as noise for AI-read data; workbench update after the MATLAB redo.
+- Workbench updated (2 Dec evening, published): Timing page shows the bit cycle from numbers 1 to 5 and the decisions that fit (defaults Wang post-layout; put your own Cadence numbers in the side panel, locally); MOM matching case choice (stand-in default until the MATLAB redo; foundry baseline and worst case one click away).
 
 ## Today (2 Dec): one block at a time, side ideas to the parking list
 

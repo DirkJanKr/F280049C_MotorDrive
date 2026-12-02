@@ -184,3 +184,17 @@ export function timingCases(d, P, ron, mode = 'same', allow = null) {
   for (const scheme of ['pingpong', 'reservoir']) for (const extraHalf of [false, true]) for (const offsetCmp of [false, true]) out.push(timingCase(d, P, { ron, scheme, extraHalf, offsetCmp, mode, allow }));
   return out;
 }
+
+/**
+ * Bit cycle of the asynchronous loop (Chen 2018 thesis p. 115 to 117, Wang 2026 p. 29 to 32): one cycle = 1 + 2 + 3 + 4
+ * (decide, clock gates down, reset, clock gates up). The CDAC switch closes 5 after the decision and settles in the
+ * window 2 + 3 + 4 - 5, so settling costs time only when it needs more than the window. k scales every delay (corner, A).
+ * Returns the cycle, the window, the cycles that fit in the period and the decisions they leave (one cycle is the offset comparison).
+ */
+export function asyncCycle({ t1, t2, t3, t4, t5, over = 0, period, k = 1, offsetCmp = true }) {
+  const cycle = k * (t1 + t2 + t3 + t4);
+  const window = k * (t2 + t3 + t4 - t5);
+  const fit = cycle > 0 ? Math.max(0, Math.floor((period - k * over) / cycle + 1e-9)) : 0;
+  const extra = offsetCmp ? 1 : 0;
+  return { cycle, window, fit, decisions: Math.max(0, fit - extra), conversion: (n) => k * over + (n + extra) * cycle };
+}
