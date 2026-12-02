@@ -55,6 +55,16 @@ Reply from the analog team: MOM matches about 2x better than MIM at the same cap
 - Decision (U, 2 Dec): keep redundancy and calibration in the CDAC; memory capacitors stay MIM.
 - Workbench check (D, workbench estimate, not yet trusted): binary fails the DNL at both coefficients; w_design still leaves room at every decision (longest wait about 3.3 tau at baseline, 4.3 tau at worst case, was 3.2). To do: put the advised coefficients in values.js and zaan_constants.m locally (NDA) and rerun MATLAB steps 5, 7b and 8.
 
+## Structure (2 Dec evening): three questions, in this order
+
+1. Does the CDAC still work with the real matching? MATLAB steps 5, 7b and 8 with the foundry's baseline and worst-case MOM coefficient (values local). Decide baseline or worst case (worst case if it costs little).
+2. How many decisions fit in 25 ns? Set by the comparator plus the clock gates. Rough (D, comparator from Wang): typical about 16 decisions, slow about 11 (+1 offset). Then 12 or 13, and whether the ½ LSB steps are worth their decisions.
+3. Where are the bits combined and corrected? On chip (adder, LUT in OTP) or raw 12 to 13 bits off chip; what the IQ demodulator takes. After 1 and 2.
+
+- Before the architecture review (about 12 Dec, Smart Ultrasound group): test options (where and why); one page of decisions and open questions; ask whether on-chip calibration is wanted as a thesis block.
+- CDAC details, later: MOM or MIM (MOM has symmetric plate parasitics, Chen p. 113; MIM with common centroid and its unit size), halving parasitics and mismatch, charge injection (dummy switch), common-mode errors.
+- Ideas, parking: element-level enable and calibration in the beamformer (US group); mismatch tones counted as noise for AI-read data; workbench update after the MATLAB redo.
+
 ## Today (2 Dec): one block at a time, side ideas to the parking list
 
 - [ ] Block 1, Cadence set up: testbench in TB_analog (`tb_sar_clkpath`), the chip's 1.8 V standard cell library, the four schematic fixes, check and save clean. Done when the netlist shows the right supply nets.
