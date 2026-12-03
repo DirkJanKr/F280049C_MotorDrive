@@ -65,8 +65,12 @@ Timing today, to show the professor at the end of the day. Two conditions close 
 - [ ] C. One CDAC switch: R on × W at the node common mode; τ and width for 7.6 τ
 - [ ] D. What happens in t read (now 0.57 ns, A): read-in settling of the memory cells, node short, CDAC precharge in parallel
 - [ ] E. Comparator at our noise target: how t1 and t3 move from Wang's (hand estimate; Cadence after the review)
+  3 Dec: Li 2024 uses the same double-tail comparator: t1 276 ps at LSB/2 and 367 ps at 1/10 σ, reset 80.5 ps (schematic, tt; post-layout 310, 431 and 137 ps; pp. 31 to 32), at 184 µV noise, about 4 times our 50 µV (A). With his times 13 decisions fit at ss on schematic; after a layout slowdown like his (A) only 12 (numbers local). Our noise at his speed costs about (184 / 50)² ≈ 14 times his node capacitance and current (D, first order).
 - [ ] F. When time runs out (slow corner, metastable decision): what the loop does (Chen, Wang)
+  3 Dec (D): inside a bit a slow decision breaks nothing (the window has no t1 in it); the conversion shifts and the last looks are cut at the frame edge. A cycle filled to 25 ns at ss leaves the slow tail no room: keep about 1 ns spare at ss, or make the cut harmless (timeout at the frame edge, offset look last; check where Chen puts it, p. 3058). Owner to decide.
 - [ ] G. Own numbers in the workbench (locally); one page for the professor
+  3 Dec: deck for the professor made (11 slides, local because of NDA numbers); slide 2 compares MOM and MIM at the same capacitance from the own Monte Carlo, so no MOM density needed. The MOM density 0.25 × MIM (27 Nov, A) is questioned by the owner: value to confirm. Workbench numbers still to do.
+- 3 Dec (D): bit cycle = t1 + max(t2 + t3 + t4, t5 + k τ): the gate loop or the charge path, whichever is longer. With Li's fast reset the charge path is the longer one. Redundancy (smaller k) can then shorten a look, never below the gate loop, and the extra looks still cost more than they save.
 
 Later: question 1 (MATLAB with the foundry cases), question 3 (where the bits are combined), review page.
 
