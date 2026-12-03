@@ -1,4 +1,4 @@
-# Where we are (updated 23 Nov 2026)
+# Where we are (updated 3 Dec 2026)
 
 One page. Tick a box when done. If you get lost: come back here.
 The same list with links to every page and script: workbench page Progress (first page, `#progress`).
@@ -55,6 +55,14 @@ Reply from the analog team: MOM matches about 2x better than MIM at the same cap
 - Decision (U, 2 Dec): keep redundancy and calibration in the CDAC; memory capacitors stay MIM.
 - Workbench check (D, workbench estimate, not yet trusted): binary fails the DNL at both coefficients; w_design still leaves room at every decision (longest wait about 3.3 tau at baseline, 4.3 tau at worst case, was 3.2). To do: put the advised coefficients in values.js and zaan_constants.m locally (NDA) and rerun MATLAB steps 5, 7b and 8.
 
+## Plan (3 Dec): to the architecture review (about 12 Dec)
+
+1. Question 1, CDAC with the real matching (Thu 3 Dec): MATLAB s5, s7b, s7b2 and s8 with the foundry baseline, then the worst case (A C on line 36 of `zaan_constants.m`, local only, NDA). Choose baseline or worst case (worst case if it costs little).
+2. Question 2, decisions in 25 ns (Fri 4 to Tue 8 Dec): first confirm the corner and CMP CLK load of E1 (if ss 85 °C, numbers 2 and 4 are already slow and the time gap may be closed); own slow factor from Block 2 (ss over tt); blue path at gate level, one problem per session; number 5 in Cadence. Choose 12 or 13 decisions and where the offset comparison goes.
+3. Question 3, where the bits are combined (Wed 9 Dec): on chip or off chip, 10 or 11 output bits, read-slot calibration.
+4. Review page (Thu 10 and Fri 11 Dec): decisions, open questions, test options; ask whether on-chip calibration is wanted as a thesis block.
+After the review: the comparator in Cadence (list "Now: Cadence comparator").
+
 ## Structure (2 Dec evening): three questions, in this order
 
 1. Does the CDAC still work with the real matching? MATLAB steps 5, 7b and 8 with the foundry's baseline and worst-case MOM coefficient (values local). Decide baseline or worst case (worst case if it costs little).
@@ -76,8 +84,8 @@ Reply from the analog team: MOM matches about 2x better than MIM at the same cap
 - [ ] Block 3, every transition: orange loop edge by edge from the waveforms (done, five nodes plotted); blue loop from Wang Fig. 3.11 and Chen Fig. 5.9 (to send). Done when one bit cycle can be told without notes.
 - Learned this morning: Chen Fig. 5.10 puts an inverter between each latch node (Out) and CPout, so CPout loads are ordinary chain sizing; CLK_CP drives M9, M7, M8 and the inverter for M12 (estimate 20 to 35 fF, D with placeholder sizes); noise sets C Di, small Out is a pure win; drive strength: about 4 times its own input per stage is fastest.
 - [ ] Block 3b, experiments in the testbench (ss 85 °C, numbers 2 and 4 each time):
-  - [ ] E1 realistic CPout: pulse, INV X1 (comparator output inverter), CPout with AND2, INV X1 (DFF array stand-in) and 5 fF wire
-  - [ ] E2 CMP CLK load 20, 35, 50 fF against driver INV X2, X4, X8
+  - [x] E1 realistic CPout (numbers local): pulse, INV X1 (comparator output inverter), CPout with AND2, INV X1 (DFF array stand-in) and 5 fF wire
+  - [ ] E2 CMP CLK load 20, 35, 50 fF against driver INV X2, X4, X8 (parked 2 Dec: rough estimate first)
   - [ ] E3 X0 instead of X1 on CPout (if time)
   - [ ] E4 AND2 output on NAND3 A1 instead of A3 (if time)
 - [ ] Block 4, comparator speed against noise (paper): noise fixes C Di (Razavi eq. 15), speed costs tail current; Wang 188 µV to 100 µV needs C Di x 3.5 (D). Done when it fits in two sentences.
