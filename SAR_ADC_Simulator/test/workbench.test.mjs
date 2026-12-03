@@ -65,10 +65,11 @@ test('beamformer gain: switching it off makes the cell kT/C charge √N larger',
   assert.ok(Math.abs(off / on - 4) < 1e-9);
 });
 
+const standIn = () => { const v = createValues(); v.find((x) => x.id === 'momCase').value = 'stand-in'; return v; };
 const withCap = (cap) => { const v = createValues(); v.find((x) => x.id === 'capCdac').value = cap; return v; };
 
 test('MOM CDAC (27 Nov): binary passes decision 1 on matching, but not every decision', () => {
-  const bin = design(createValues(), { weightMode: 'custom', customWeights: '256, 128, 64, 32, 16, 8, 4, 2, 1' });
+  const bin = design(standIn(), { weightMode: 'custom', customWeights: '256, 128, 64, 32, 16, 8, 4, 2, 1' });
   assert.equal(bin.tolNeed[0].ok, true);
   assert.ok(bin.tolNeed[0].mismatch < 0.35);
   assert.equal(bin.checks.find((k) => k.id === 'tol').state, 'bad');
@@ -174,7 +175,7 @@ test('every value has a status S, D, A or U', () => {
 });
 
 test('MOM CDAC (27 Nov): calibrated weights stay close to whole numbers, so 12 output bits gain little', () => {
-  const v = createValues();
+  const v = standIn();
   const a = design(v, ui);
   v.find((x) => x.id === 'outBits').value = 12;
   const b = design(v, ui);
@@ -215,4 +216,21 @@ test('offset: the present weights repair an offset that binary weights do not', 
   const c = design(createValues(), ui);
   assert.ok(absorbedOffset(c.d) > 1e-3, 'more than 1 mV');
   assert.ok(absorbedOffset(c.dBin) < 0.5e-3, 'binary: well below 1 mV');
+});
+
+test('MOM matching (Silterra, 2 Dec): worst case is 3x the baseline, baseline is the MIM coefficient at the MOM density', async () => {
+  const { momCoefficient, mismatchCoefficient, siOf } = await import('../src/workbench/design.js');
+  const v = createValues();
+  const base = momCoefficient(v, 'baseline');
+  assert.ok(Math.abs(momCoefficient(v, 'worst case') / base - 3) < 1e-12);
+  assert.ok(Math.abs(base - mismatchCoefficient(siOf(v, 'pairSigma'), siOf(v, 'density') * siOf(v, 'momDensity'))) < 1e-12);
+  assert.ok(base < mismatchCoefficient(siOf(v, 'pairSigma'), siOf(v, 'density')));
+});
+test('MOM matching (2 Dec): binary fails decision 1 on matching, and 12 output bits recover the second rounding', () => {
+  const v = createValues();
+  const bin = design(v, { weightMode: 'custom', customWeights: '256, 128, 64, 32, 16, 8, 4, 2, 1' });
+  assert.equal(bin.tolNeed[0].ok, false);
+  const a = design(v, ui);
+  v.find((x) => x.id === 'outBits').value = 12;
+  assert.ok(design(v, ui).budget.enob - a.budget.enob > 0.2);
 });

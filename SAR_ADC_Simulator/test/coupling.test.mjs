@@ -40,6 +40,7 @@ function nudge(v) {
 
 // Values that change nothing in the context because only one page reads them; checked by grep in the audit.
 const PAGE_ONLY = {
+  aMom: 'design.js, only when the MOM matching case is stand-in',
   minWait: 'Timing page (wait per step)', lastSettle: 'Timing page (wait per step)', radix: 'Weights page generator', topUnits: 'Weights page generator', halvings: 'Weights page generator', tComp: 'Comparator page', tauReg: 'Comparator page', kick: 'Comparator page', vinCm: 'Comparator page', calRange: 'Comparator page', iqTaps: 'IQ page', iqDecim: 'IQ page and System page', iqCut: 'IQ page', iqTest: 'IQ page', chips: 'Monte Carlo page',
 };
 
@@ -63,7 +64,7 @@ test('every value changes something in the context, or is read by one named page
 
 test('every value reaches the model parameters P', () => {
   const P = run().P;
-  const alias = { cm: 'cmIn', alpha: 'alphaIn', rxFocus: 'focus', swSize: 'swMode', pairSigma: 'aC', capCdac: 'aC', aMom: 'aC', capMem: 'aCMem', momDensity: 'densityCdac' };
+  const alias = { cm: 'cmIn', alpha: 'alphaIn', rxFocus: 'focus', swSize: 'swMode', pairSigma: 'aC', capCdac: 'aC', aMom: 'aC', momCase: 'aC', capMem: 'aCMem', momDensity: 'densityCdac' };
   for (const v of createValues()) assert.ok((alias[v.id] || v.id) in P, `${v.id} is not in P`);
 });
 

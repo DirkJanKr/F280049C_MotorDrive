@@ -33,7 +33,7 @@ theta   = 15;        % steering angle used in the studies [deg]                 
 %% -----------------------------
 % Capacitor matching: CDAC in MOM, memory cells in MIM (27 Nov)
 % -----------------------------
-A_C     = 0.0103;    % CDAC, MOM: sigma(C)/C of one capacitor = A_C / sqrt(C in fF)  U (27 Nov, stand-in, not the PDK value)
+A_C     = 0.0250;    % CDAC, MOM baseline: sigma(C)/C of one capacitor = A_C / sqrt(C in fF)  U (2 Dec, Silterra: MOM = MIM coefficient per area; worst case 3x = 0.0750)
 A_C_mem = 0.0499;    % memory cells, MIM: same definition                          S (PDK Fig. 16)
 C_u = 35e-15;        % CDAC unit capacitor: the smallest MIM in the PDK [F]       S (PDK)
 

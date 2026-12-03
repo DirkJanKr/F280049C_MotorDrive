@@ -4,7 +4,7 @@
 // then steps 2^(B-2) ... 1, the last three by charge halving) and measures the width of every code.
 
 import { fill, widthOf, plot, readouts, explain, eng, num, COL, statusChip } from '../kit.js';
-import { siOf, mismatchCoefficient } from '../design.js';
+import { siOf, mismatchCoefficient, momCoefficient } from '../design.js';
 import { createRng } from '../../model/rng.js';
 
 const memo = {};
@@ -83,31 +83,33 @@ export const page = {
   update(store, ctx) {
     const { P } = ctx;
     const v = store.values;
-    const aMom = siOf(v, 'aMom');
+    const aBase = momCoefficient(v, 'baseline') / 100;
+    const aWorst = momCoefficient(v, 'worst case') / 100;
     const aMim = mismatchCoefficient(siOf(v, 'pairSigma'), siOf(v, 'density')) / 100;
     const cdac = P.cdacBalance;
     const cFf = cdac * 1e15;
     const cuFf = P.cu * 1e15;
-    const rows = [['MOM', aMom, COL.an], ['MIM', aMim, COL.ref]].map(([name, a, col]) => ({ name, a, col, sig: sigmaDnl(P.bits, a, cFf), need: cdacFor3Sigma(P.bits, a) }));
+    const rows = [['MOM baseline', aBase, COL.an], ['MOM worst case', aWorst, COL.cal], ['MIM', aMim, COL.ref]].map(([name, a, col]) => ({ name, a, col, sig: sigmaDnl(P.bits, a, cFf), need: cdacFor3Sigma(P.bits, a) }));
     const used = P.aC / 100;
     fill('cmRead', readouts(rows.map((r) => [`${r.name}: 3σ DNL at ${eng(cdac, 'F')}`, `${num(3 * r.sig, 2)} LSB`, `${3 * r.sig < 0.5 ? 'below' : 'above'} ½ LSB; binary needs ${eng(r.need, 'F')}`]).concat([['CDAC capacitor in use', siOf(v, 'capCdac'), `A C = ${num(used, 4)} √fF`]]))
-      + `<p class="cap">σ DNL = 2<sup>B−1</sup> · A<sub>C</sub> / √C<sub>DAC</sub> &nbsp;(D, formula B, checked by simulation in MATLAB step 5). A<sub>C</sub> MOM = ${num(aMom, 4)} √fF ${statusChip('U')} stand-in value; A<sub>C</sub> MIM = ${num(aMim, 4)} √fF ${statusChip('S')} from the PDK pair figure. C<sub>DAC</sub> = ${eng(cdac, 'F')} from the charge balance (α = ${num(P.alphaIn, 2)}), not from matching.</p>`);
+      + `<p class="cap">σ DNL = 2<sup>B−1</sup> · A<sub>C</sub> / √C<sub>DAC</sub> &nbsp;(D, formula B, checked by simulation in MATLAB step 5). A<sub>C</sub> MOM = ${num(aBase, 4)} (baseline) to ${num(aWorst, 4)} √fF (worst case) ${statusChip('U')} Silterra advice, 2 Dec: the MOM model is predictive; A<sub>C</sub> MIM = ${num(aMim, 4)} √fF ${statusChip('S')} from the PDK pair figure. C<sub>DAC</sub> = ${eng(cdac, 'F')} from the charge balance (α = ${num(P.alphaIn, 2)}), not from matching.</p>`);
     const w = Math.max(320, widthOf('cmCurve'));
     const xs = Array.from({ length: 120 }, (_, i) => 0.1e-12 * 1.06 ** i).filter((c) => c <= 40e-12);
-    const yMax = Math.min(3, Math.max(1, 3 * rows[1].sig * 1.2));
+    const sMax = Math.max(...rows.map((r) => r.sig));
+    const yMax = Math.min(3, Math.max(1, 3 * sMax * 1.2));
     fill('cmCurve', plot({ height: 220, x: { min: 0, max: 30, label: 'C DAC [pF]' }, y: { min: 0, max: yMax, label: '3σ DNL [LSB]' }, legend: true,
       series: rows.map((r) => ({ points: xs.map((c) => [c * 1e12, 3 * sigmaDnl(P.bits, r.a, c * 1e15)]), color: r.col, width: 2, label: r.name })),
       hlines: [{ y: 0.5, color: COL.bad, label: '½ LSB' }], vlines: [{ x: cdac * 1e12, color: COL.ink, label: 'this design' }] }, w),
-    `MOM crosses ½ LSB at ${eng(rows[0].need, 'F')}, MIM at ${eng(rows[1].need, 'F')}. The CDAC of this design is ${eng(cdac, 'F')}.`);
+    `${rows.map((r) => `${r.name} crosses ½ LSB at ${eng(r.need, 'F')}`).join(', ')}. The CDAC of this design is ${eng(cdac, 'F')}.`);
     const chips = Math.min(400, Math.max(100, P.chips || 200));
-    const key = JSON.stringify([aMom, aMim, cuFf, P.bits, P.lsbPerUnit, chips, P.seed]);
+    const key = JSON.stringify([aBase, aWorst, aMim, cuFf, P.bits, P.lsbPerUnit, chips, P.seed]);
     if (!memo.k || memo.k !== key) {
       memo.k = key;
       memo.r = rows.map((r) => binaryDnlMonteCarlo({ bits: P.bits, lsbPerUnit: P.lsbPerUnit, sigmaU: r.a / Math.sqrt(cuFf), chips, seed: P.seed + 11 }));
     }
     const mc = memo.r;
     const sd = (a) => Math.sqrt(a.reduce((s, x) => s + x * x, 0) / a.length);
-    const span = Math.max(1, 4 * rows[1].sig);
+    const span = Math.max(1, 4 * sMax);
     const hs = mc.map((m) => histogram(m.mid, -span, span, 40));
     const hMax = Math.max(...hs.flat().map((q) => q[1])) * 1.1;
     const w2 = Math.max(320, widthOf('cmMc'));
@@ -116,13 +118,13 @@ export const page = {
       vlines: [{ x: -0.5, color: COL.bad }, { x: 0.5, color: COL.bad, label: '±½' }] }, w2),
     `${chips} chips per capacitor, binary weights, unit ${eng(P.cu, 'F')} (${P.lsbPerUnit} LSB per unit), ramp of 20 points per code, no noise.`);
     const pct = (a, f) => `${num((100 * a.filter(f).length) / a.length, 0)} %`;
-    fill('cmTab', `<div class="tablewrap"><table class="tbl"><thead><tr><th></th><th>MOM</th><th>MIM</th><th>Status</th></tr></thead><tbody>
+    fill('cmTab', `<div class="tablewrap"><table class="tbl"><thead><tr><th></th>${rows.map((r) => `<th>${r.name}</th>`).join('')}<th>Status</th></tr></thead><tbody>
       <tr><td>σ DNL, formula B</td>${rows.map((r) => `<td class="num">${num(r.sig, 3)} LSB</td>`).join('')}<td>D</td></tr>
       <tr><td>σ DNL, Monte Carlo (mid-scale code)</td>${mc.map((m) => `<td class="num">${num(sd(m.mid), 3)} LSB</td>`).join('')}<td>simulated here</td></tr>
       <tr><td>Median worst |DNL| over all codes</td>${mc.map((m) => `<td class="num">${num([...m.worst].sort((a, b) => a - b)[m.worst.length >> 1], 2)} LSB</td>`).join('')}<td>simulated here</td></tr>
       <tr><td>Chips with every |DNL| below ½ LSB</td>${mc.map((m) => `<td class="num">${pct(m.worst, (x) => x < 0.5)}</td>`).join('')}<td>simulated here</td></tr>
       <tr><td>Chips with a missing code</td>${mc.map((m) => `<td class="num">${pct(m.miss, (x) => x > 0)}</td>`).join('')}<td>simulated here</td></tr>
       <tr><td>Binary CDAC needed for 3σ &lt; ½ LSB</td>${rows.map((r) => `<td class="num">${eng(r.need, 'F')}</td>`).join('')}<td>D</td></tr>
-    </tbody></table></div><p class="cap">The 3σ rule looks at one code; over all 1022 codes the worst one is larger, so fewer chips keep every code inside ½ LSB than the 99.7 % of one code. With MOM, matching alone no longer asks for redundancy or calibration (see SAR ADC, Why redundancy).</p>`);
+    </tbody></table></div><p class="cap">The 3σ rule looks at one code; over all 1022 codes the worst one is larger, so fewer chips keep every code inside ½ LSB than the 99.7 % of one code. Silterra (2 Dec): the MOM model is predictive. With its baseline, a binary CDAC of this size still misses ½ LSB at 3σ, so redundancy and calibration stay (see SAR ADC, Why redundancy).</p>`);
   },
 };

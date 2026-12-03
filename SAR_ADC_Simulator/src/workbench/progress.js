@@ -31,7 +31,8 @@ export const PHASES = [
     why: 'Mismatch, comparator offset and incomplete settling are fixed errors; redundancy must absorb them decision by decision, so the weights are designed from those needs.',
     steps: [
       ['Mismatch of a binary CDAC: DNL 2^(B−1) A C / √C DAC; with MIM binary needs 23.5 pF, with MOM 1.0 pF', 'done', [['CDAC matching', '#matching'], ['MATLAB s5', m('s5_cdac_mismatch.m')]]],
-      ['PDK Monte Carlo of MOM and MIM: MOM matches far better and follows Pelgrom (27 Nov)', 'done', [['CDAC matching', '#matching']]],
+      ['PDK Monte Carlo of MOM and MIM: MOM model follows Pelgrom (27 Nov)', 'done', [['CDAC matching', '#matching']]],
+      ['Silterra (2 Dec): MOM model is predictive; baseline = MIM coefficient per area, worst case 3 times. Redundancy and calibration stay', 'done', [['CDAC matching', '#matching']]],
       ['Reasons for redundancy with MOM: speed, absorbing comparator offset', 'done', [['Why redundancy', '#why']]],
       ['Tolerance rule t k = later steps + w last − w k, proven', 'done', [['Conversion', '#sar'], ['MATLAB s6', m('s6_tolerance_rule.m')]]],
       ['Fixed errors per decision, added linearly (root-sum-square lets 19 % of chips fail)', 'done', [['Conversion', '#sar'], ['MATLAB s7a', m('s7a_errors_per_decision.m')], ['s7e', m('s7e_linear_vs_rss.m')]]],

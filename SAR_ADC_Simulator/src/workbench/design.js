@@ -27,6 +27,13 @@ export function mismatchCoefficient(pairSigma, density) {
   return (pairSigma / Math.SQRT2) * Math.sqrt(PAIR_AT.cFf * (density / PAIR_AT.density)) * 100;
 }
 
+/** MOM A C of one capacitor [% sqrt fF] for a case. Silterra 2 Dec: baseline = MIM coefficient per area, worst case 3x; the lower MOM density gives more area per fF. */
+export function momCoefficient(values, mode = siOf(values, 'momCase')) {
+  const f = { baseline: 1, 'worst case': 3 }[mode];
+  if (!f) return siOf(values, 'aMom') * 100;
+  return f * mismatchCoefficient(siOf(values, 'pairSigma'), siOf(values, 'density') * siOf(values, 'momDensity'));
+}
+
 export function siOf(values, id) {
   const x = values.find((q) => q.id === id);
   if (!x) return null;
@@ -43,7 +50,7 @@ export function modelParams(values) {
     cmIn: g('cm'), alphaIn: g('alpha'), cdacBalance: bal.cdac, cpar: g('cpar') || 0, slotCal: g('slotCal') !== 'not calibrated',
     fs: g('fs'), f0: g('f0'), fbw: g('fbw'), fullScale: g('fullScale'), bits: g('bits'), outBits: Math.max(g('bits'), g('outBits') ?? g('bits')), calMethod: g('calMethod'), enobAim: g('enobAim'), rawDecisions: g('rawDecisions'),
     channels: g('channels'), pitch: g('pitch'), steer: g('steer'), focus: g('rxFocus') ?? Infinity, delayStep: g('delayStep'), c: g('c'), memCells: g('memCells'),
-    vref: bal.vref, cu: bal.cu, density: g('density'), aC: g('capCdac') === 'MOM' ? g('aMom') * 100 : mismatchCoefficient(pair, g('density')), aCMem: g('capMem') === 'MOM' ? g('aMom') * 100 : mismatchCoefficient(pair, g('density')), densityCdac: g('density') * (g('capCdac') === 'MOM' ? g('momDensity') : 1), densityMem: g('density') * (g('capMem') === 'MOM' ? g('momDensity') : 1), routing: g('routing'), cuMin: g('cuMin'),
+    vref: bal.vref, cu: bal.cu, density: g('density'), aC: g('capCdac') === 'MOM' ? momCoefficient(values) : mismatchCoefficient(pair, g('density')), aCMem: g('capMem') === 'MOM' ? momCoefficient(values) : mismatchCoefficient(pair, g('density')), densityCdac: g('density') * (g('capCdac') === 'MOM' ? g('momDensity') : 1), densityMem: g('density') * (g('capMem') === 'MOM' ? g('momDensity') : 1), routing: g('routing'), cuMin: g('cuMin'),
     radix: g('radix'), topUnits: g('topUnits'), lsbPerUnit: g('lsbPerUnit'), halvings: g('halvings'), halvingOn: g('halvingOn'),
     vos: g('vos'), vosCal: g('vosCal'), compNoise: g('compNoise'), nTau: g('nTau'), minWait: g('minWait') ?? 0, lastSettle: g('lastSettle') ?? 0.1, gainMargin: g('gainMargin') ?? 0, decMargin: g('decMargin') ?? 0, cellQ: g('cellQ') ?? 0, tComp: g('tComp'), tauReg: g('tauReg'), kick: g('kick'), vinCm: g('vinCm'), calRange: g('calRange'), ibias: g('ibias'), gmId: g('gmId'), cload: g('cload'), vfinal: g('vfinal'),
     iqTaps: g('iqTaps'), iqDecim: g('iqDecim'), iqCut: g('iqCut'), iqTest: g('iqTest'), ron: g('ron'), swMode: g('swSize') === 'one pair per unit capacitor' ? 'unit' : 'same', tSample: g('tSample'), tauDac: g('tauDac'), tLogic: g('tLogic'), temperature: g('temperature'), jitter: g('jitter'), chips: g('chips'), seed: g('seed'),
