@@ -60,8 +60,8 @@ Reply from the analog team: MOM matches about 2x better than MIM at the same cap
 Owner, 3 Dec: timing first, before the MATLAB models; settling stays at the full 7.6 τ until we know whether the extra decisions fit; no reason expected why the CDAC fails with the new matching, so question 1 moves to later.
 
 Timing today, to show the professor at the end of the day. Two conditions close the loop: fit, t read + (N + 1)(t1 + t2 + t3 + t4) <= 25 ns; settle, t2 + t3 + t4 - t5 >= 7.6 τ. Together: bit cycle >= t1 + t5 + 7.6 τ, so the comparator (1), the blue path (5) and the CDAC switch (τ) set the speed; the clock path only has to be long enough.
-- [ ] A. E1: confirm corner and CMP CLK load; own slow factor from Block 2 (ss over tt)
-- [ ] B. Blue path, number 5, in Cadence (bus inverter, DFF, driver, switch gate as load)
+- [x] A. Orange path (2 and 4) measured again in the E5 testbench at tt and ss 85 °C, same corner as number 5; own slow factor from these runs (numbers local). E1 superseded.
+- [x] B. Blue path, number 5, in Cadence (`TB_sub_ana_rx_adc_logic2`: bus inverter, NAND3 clock gate stand-in, DFF, INV X2 + X8 driver, cl 50 fF): tt and ss 85 °C, numbers local. Bus driver X1 → X4 was the big lever (bus piece about 2.6 times faster); CPOUT → Q then within about 10 % of Wang's schematic value. Wang's 511 ps stops at the DFF output, without the switch driver. Next: sweep cl once the switch size is known (piece C).
 - [ ] C. One CDAC switch: R on × W at the node common mode; τ and width for 7.6 τ
 - [ ] D. What happens in t read (now 0.57 ns, A): read-in settling of the memory cells, node short, CDAC precharge in parallel
 - [ ] E. Comparator at our noise target: how t1 and t3 move from Wang's (hand estimate; Cadence after the review)
