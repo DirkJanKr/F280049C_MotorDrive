@@ -2,6 +2,8 @@
 
 First investigation (4 Dec), not yet agreed with the owner. Starting point: the company architecture review of 18 Nov (51 slides; the file is the owner's, not in the repo). The new audience is the Smart Ultrasound group: new to the idea of Zaan, home of Chen 2018, and interested in measurement points (Zehou's AFE review, 27 Nov).
 
+Update 4 Dec: the deck is built (local, not in the repo). Every claim on it, with its status, is in `REVIEW_ACCURACY.md`. Changes against section 3: the memory-cell tones moved to part 3 (matching), and a backup index follows the thank-you slide.
+
 Status codes: S paper and page, D derived, A assumption, U owner decision.
 
 ## 1. New since 18 Nov

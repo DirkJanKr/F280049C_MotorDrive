@@ -75,6 +75,7 @@ Timing today, to show the professor at the end of the day. Two conditions close 
 Later: question 1 (MATLAB with the foundry cases), question 3 (where the bits are combined), review page.
 
 4 Dec: the review is on Fri 11 Dec. First investigation in `REVIEW_PLAN.md`: what is new since 18 Nov, outdated slides, proposed deck, measurement points with sources (Chen, Tan, Wang).
+4 Dec: review deck rebuilt in the 18 Nov template: 48 slides (37 main, backup index, 10 backup), little text on the slides, speaking text and a status per claim in the notes. Local only, never committed (it shows foundry matching numbers). All 114 claims with their status in `REVIEW_ACCURACY.md`. Values derived from own Cadence delays are not shown (permission for timing numbers still open).
 
 ## Structure (2 Dec evening): three questions, in this order
 
