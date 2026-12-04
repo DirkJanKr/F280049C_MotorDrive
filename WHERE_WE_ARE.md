@@ -74,6 +74,8 @@ Timing today, to show the professor at the end of the day. Two conditions close 
 
 Later: question 1 (MATLAB with the foundry cases), question 3 (where the bits are combined), review page.
 
+4 Dec: the review is on Fri 11 Dec. First investigation in `REVIEW_PLAN.md`: what is new since 18 Nov, outdated slides, proposed deck, measurement points with sources (Chen, Tan, Wang).
+
 ## Structure (2 Dec evening): three questions, in this order
 
 1. Does the CDAC still work with the real matching? MATLAB steps 5, 7b and 8 with the foundry's baseline and worst-case MOM coefficient (values local). Decide baseline or worst case (worst case if it costs little).
