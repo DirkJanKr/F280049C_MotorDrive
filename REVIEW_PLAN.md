@@ -4,6 +4,8 @@ First investigation (4 Dec), not yet agreed with the owner. Starting point: the 
 
 Update 4 Dec: the deck is built (local, not in the repo). Every claim on it, with its status, is in `REVIEW_ACCURACY.md`. Changes against section 3: the memory-cell tones moved to part 3 (matching), and a backup index follows the thank-you slide.
 
+Update 4 Dec (redo): deck rebuilt on feedback, see `WHERE_WE_ARE.md`. Main flow: system and prior art; charge-sharing SAR with charge balance, price 1 (to scale) and price 2; the size story in the 18 Nov order with corrected numbers; from 12 decisions to 10 bits (ladders); current research: comparator, two loops, timing; power, plan, questions. Removed: decided and open. Measurement points moved to the backup as a draft.
+
 Status codes: S paper and page, D derived, A assumption, U owner decision.
 
 ## 1. New since 18 Nov
