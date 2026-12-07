@@ -1,4 +1,4 @@
-# Where we are (updated 3 Dec 2026)
+# Where we are (updated 7 Dec 2026)
 
 One page. Tick a box when done. If you get lost: come back here.
 The same list with links to every page and script: workbench page Progress (first page, `#progress`).
@@ -54,6 +54,16 @@ Reply from the analog team: MOM matches about 2x better than MIM at the same cap
 - Answer (2 Dec, from the foundry via the team): the MOM mismatch model is predictive, not based on silicon, and considered very ideal (hence the 30x); the MIM model is based on silicon. The foundry advises a baseline and a worst-case MOM coefficient (values in local-data, NDA). At the same capacitance MOM then matches between about 2x better (baseline) and 1.5x worse (worst case) than MIM, and needs more area. Agrees with Xiaohan's experience.
 - Decision (U, 2 Dec): keep redundancy and calibration in the CDAC; memory capacitors stay MIM.
 - Workbench check (D, workbench estimate, not yet trusted): binary fails the DNL at both coefficients; w_design still leaves room at every decision (longest wait about 3.3 tau at baseline, 4.3 tau at worst case, was 3.2). To do: put the advised coefficients in values.js and zaan_constants.m locally (NDA) and rerun MATLAB steps 5, 7b and 8.
+
+## Plan this week (7 Dec): does it fit in 25 ns? Estimate before building the comparator
+
+Owner, 7 Dec: less time on the review deck (freeze it; add the timing verdict on Thursday). Goal by Thursday: a yes or no on whether 12 (or 13) decisions + 1 offset comparison fit in 25 ns at ss, with a comparator at the noise target. Build the comparator only if the estimate says yes with margin.
+Fit: t read + t short + t rst + (N + 1) t cycle + spare <= 25 ns, with t cycle = t1 + max(t2 + t3 + t4, t5 + k τ).
+- [ ] 1. Allowed comparator time at ss: fill in the measured orange (2, 4) and blue (5) paths, solve for the t1 + t3 that is left (numbers local).
+- [ ] 2. Can a double-tail reach that t1 at 50 to 100 µV? Scale from Li 2024 (hand estimate). Check two couplings: the bigger input pair adds capacitance to the summing node (smaller voltage per LSB), and the bigger clocked devices load CMP CLK (orange path slower; parked item E2 comes back).
+- [ ] 3. Piece C: one CDAC switch, R on at ss, τ, does k τ fit the window.
+- [ ] 4. Pieces D and F: t read estimate; spare at ss (about 1 ns) or a timeout at the frame edge.
+- [ ] 5. Verdict table: N = 12 and 13, tt and ss, schematic and with a layout factor (A). Green: start the comparator. Red: list the other architectures with their cost.
 
 ## Plan (3 Dec): to the architecture review (about 12 Dec)
 
