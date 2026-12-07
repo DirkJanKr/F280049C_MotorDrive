@@ -138,3 +138,9 @@ Phase 6: answer on one page (1 day)
 - StrongARM or double-tail
 - Raw decisions off-chip, or an output register with a data-ready slot (S7)
 - CDAC reset during the offset comparison (S6 out of the series path)
+
+## 8. Budget refinement (7 Dec, D; numbers local)
+
+- Short (S4) as the "settling" of the last cycle: after the last decision the logic commands the short while the comparator resets, so it costs only max(0, t5 + t short - (t2 + t3 + t4)), not t short.
+- Read (S1) inside the reset after the offset look: the CDAC is not on the node and the comparator is resetting anyway, so the next frame's read can run there; it costs max(0, t read - (t2 + t3 + t4)). Needs the first CMP CLK rise gated by "read done" (A, logic to check).
+- Then: comparator budget per cycle t1 + t3 = (25 ns - spare - leftovers) / (N + 1) - (t2 + t4), and switch budget τ <= (t2 + t3 + t4 - t5) / k, with k the longest settling in τ that the weights need (binary 7.6; with redundancy smaller). Redundancy relaxes τ (the switch), not the bit cycle.
