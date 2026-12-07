@@ -67,6 +67,10 @@ Fit: t read + t short + t rst + (N + 1) t cycle + spare <= 25 ns, with t cycle =
   Note: the 0.57 ns "t read" in the timing tool is read 0.10 + short 0.27 + CDAC reset 0.20 (TIMING_PLAN 3a), all end phases together.
 - [ ] 5. Verdict table: N = 12 and 13, tt and ss, schematic and with a layout factor (A). Green: start the comparator. Red: list the other architectures with their cost.
 
+Meeting Frowin (7 Dec, U): 12 decisions fit, 13 not (estimate with Li's comparator × 1.44 at ss; D). Comparator later. Next: CDAC weights in MATLAB with the worst-case MOM coefficient for 12 decisions; from them the switch size per step, where redundancy allows fewer or smaller switches and where not. That also gives the real load of the blue path (t5).
+Chen 2018 PhD pp. 115 to 116 (S): each bit has a DFF pair with an enable; one DFF senses the rising edge of CPout+, the other of CPout-; the first edge disables the pair and the captured bit is frozen to switch its DAC element. Both outputs start low, so the element starts disconnected; one output closes the straight switches, the other the crossed ones (A, the switch count per output is not in the text). The previous stage's output is delayed to arrive in the comparator reset.
+Flag (7 Dec): timing says 12; MATLAB step 8 says 12 with an on-chip 10-bit LUT gives missing codes. With 12: raw decisions out (conflicts with the 10-bit output rule), or accept the second rounding (ENOB about 9.3 to 9.4), or weights close to whole numbers. Owner to decide.
+
 ## Plan (3 Dec): to the architecture review (about 12 Dec)
 
 Owner, 3 Dec: timing first, before the MATLAB models; settling stays at the full 7.6 τ until we know whether the extra decisions fit; no reason expected why the CDAC fails with the new matching, so question 1 moves to later.
