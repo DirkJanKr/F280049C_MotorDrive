@@ -38,3 +38,14 @@ Why this order:
 - The comparator target (4) is needed early by Cadence and only needs steps 2 and 3.
 - The CDAC (5 to 7) comes after the charge it has to deliver is known.
 - Settling (9) needs a real switch resistance from the PDK.
+
+## Review 7 Dec: what is outdated (no NDA values here)
+
+- Rerun with the foundry worst-case MOM coefficient (locally, never committed): 5, 6, 7a to 7h, 8. `A_C = 0.0103` in `zaan_constants.m` is the old stand-in.
+- 7b model: the time table T = N t_comp + sum(n tau) puts settling after each decision. In the self-timed loop settling runs inside the comparator clock round; the round sets the time, settling only has to fit the window t2 + t3 + t4 - t5. The builder also minimises decisions; timing now fixes 12, so the question becomes which 12-decision list needs the smallest switches (wait per step from 7b2, switch width per step proportional to units x wait).
+- 7b2: keep; read the wait as the number of tau that must fit the window, so tau per step = window / wait.
+- Offset left after calibration: 0.15 mV (Malki, 7b and 7b2) against 1 mV (step 8). Our calibration is Chen / Miyahara background; one value to choose.
+- 7g text: CDAC is MOM with symmetric plate parasitics (Chen p. 113), not MIM; the conclusion holds.
+- Step 8 header: tone level and ENOB from before the differential cell (24 Nov); 12 decisions with a 10-bit LUT conflicts with the timing result (see WHERE_WE_ARE).
+- `ENOB_aim = 9.5` and the `C_u` comment ("smallest MIM") are outdated.
+- Not modelled yet: the read switches in the settling path of every step.
