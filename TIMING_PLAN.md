@@ -44,7 +44,7 @@ Flags:
 
 | # | Event | What happens (follow the charge) | Zaan now | Paper | Zaan number from |
 |---|---|---|---|---|---|
-| S1 | Read | the 16 selected memory cells connect to the summing nodes; their charges share over cells and node parasitics | 0.10 ns (A, workbench estimate) | Chen p. 107: "a short time interval reserved for the passive charge redistribution", no length | piece P3 (cell switch) + C par |
+| S1 | Read | the 16 selected memory cells connect to the summing nodes; their charges share over cells and node parasitics | 0.10 ns (A, workbench estimate); 7 Dec: about 0.4 to 0.5 ns at ss (A: non-overlap gap + read-switch driver + node settling, CDAC not on the node yet). The read switches stay in the path of every CDAC step (τ ≈ R read · 93 fF, D) | Chen p. 107: "a short time interval reserved for the passive charge redistribution", no length | piece P3 (cell switch) + C par |
 | S2 | MSB decision | comparator decides the sign; no DAC step needed | 1 cycle | Guo p. 2607 (repo note): CDAC takes its charge from the reservoir during the MSB | P4, P5 |
 | S3 | Decisions 2 to N | one bit cycle each, see 3b; the last decision needs no DAC step after it | N − 1 cycles | Chen p. 115 to 116; Wang p. 29 to 32 | P1 to P6 |
 | S4 | Short the nodes | summing nodes shorted, residue charge cleared, inputs at common mode | 0.27 ns (A) | Chen p. 107 to 108 (CPRST) and p. 118 | P3 (short switch) |

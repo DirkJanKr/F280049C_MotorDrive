@@ -63,6 +63,8 @@ Fit: t read + t short + t rst + (N + 1) t cycle + spare <= 25 ns, with t cycle =
 - [ ] 2. Can a double-tail reach that t1 at 50 to 100 µV? Scale from Li 2024 (hand estimate). Check two couplings: the bigger input pair adds capacitance to the summing node (smaller voltage per LSB), and the bigger clocked devices load CMP CLK (orange path slower; parked item E2 comes back).
 - [ ] 3. Piece C: one CDAC switch, R on at ss, τ, does k τ fit the window.
 - [ ] 4. Pieces D and F: t read estimate; spare at ss (about 1 ns) or a timeout at the frame edge.
+  7 Dec (D): during the read the CDAC is not on the node, so the node (parasitic only, about 0.2 pF, A) settles fast, τ ≈ R read · 12 fF; t read is set by the non-overlap gap and the read-switch driver, about 0.4 to 0.5 ns at ss (A). Chen 2018 PhD p. 107 confirms the read interval exists ("a short time interval reserved for the passive charge redistribution on the joint memory cells") without a length, and that the cells stay joined during the readout. So every CDAC step also pushes charge into the 16 cells through the read switches: τ ≈ R read · 93 fF, 13 times per conversion, sharing the 40 to 50 ps τ budget at ss with the CDAC switch. Piece C testbench: one CDAC switch plus 16 cells behind their read switches.
+  Note: the 0.57 ns "t read" in the timing tool is read 0.10 + short 0.27 + CDAC reset 0.20 (TIMING_PLAN 3a), all end phases together.
 - [ ] 5. Verdict table: N = 12 and 13, tt and ss, schematic and with a layout factor (A). Green: start the comparator. Red: list the other architectures with their cost.
 
 ## Plan (3 Dec): to the architecture review (about 12 Dec)
