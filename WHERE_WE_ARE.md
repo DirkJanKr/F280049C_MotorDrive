@@ -62,6 +62,8 @@ Reply from the analog team: MOM matches about 2x better than MIM at the same cap
 - 7b: binary plus two redundant steps (the halving tail's second 1 LSB step, and one binary step used twice); no search. 9a: R on per step at 7.6 tau. 9b: leftover per decision; one shorter wait for all is set by decision 2 (after the MSB step).
 - Step 8: output word 12 bit for now (owner); rounding to 10 bit parked.
 - [ ] Switch sizes: papers give no CDAC switch widths. Textbook 180 nm estimate says the MSB switch is tens of um wide: fine as a transistor, but its gate load is a few times the 50 fF assumed in t5. Next: R on x W of one NMOS at ss in Cadence, then the real t5 load.
+- [ ] t5 path (7 Dec, D): the bit register is a DFF with D tied high, so it only acts as an edge-triggered set, and it is the largest piece of t5. Next: in Cadence, replace it with a set-reset latch of two NAND2 cells (the gate output is already the active-low set) and measure t5 again. The saving can go to the window or to the round (12 or 13 decisions).
+- [ ] t5 end point (7 Dec, A): t5 is measured to 50 % of VDD at the switch gate, but an NMOS switch with its source near 0.9 V only conducts from about V node + V T. The 9a switch estimate also left out the body effect (textbook V ov about 0.24 V instead of 0.4 V, so about 1.7 x wider switches). Check window and R on at the same corner, including a low supply.
 - [ ] Step 7f: the offset limit ignores the range; at that limit most chips fail. Fix.
 - [ ] Later: read switches and the earlier steps' own switches in the settling loop; how to spend the leftover (settling, offset or noise).
 
