@@ -19,7 +19,7 @@
 
 clear; close all; clc;
 zaan_constants;
-w = w_design;  v_os = 0.15e-3;  n_chips = 200;
+w = w_design;  n_chips = 200;              % v_os from zaan_constants
 
 %% -----------------------------
 % 1) The limit and the decision that sets it

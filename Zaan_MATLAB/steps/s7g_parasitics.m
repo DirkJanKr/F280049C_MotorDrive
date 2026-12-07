@@ -39,6 +39,11 @@
 % units with the bottom plate on side a, half on side b): each terminal then
 % sees the same parasitic, unbalance near 0. Steps of one unit or less (8 LSB
 % and the halving steps) cannot be split that way.
+% Our CDAC is MOM (decided 27 Nov): the two terminals are interleaved fingers
+% at the same height, so both plates see about the same parasitic (Chen 2018,
+% p. 113): u near 0 for every step, the one-unit steps too. The MIM split above
+% still matters for the memory cells. The grid below keeps large u to show the
+% cost if a step were unbalanced after all.
 % Symbols (as Rabuske Fig. 4.10):
 %   p = average plate parasitic / C of that step       (C_p / C_0)
 %   u = (C_pa - C_pb) / average                         (Delta C_p / C_p, 0 .. 2)

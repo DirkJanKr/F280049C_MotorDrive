@@ -11,7 +11,8 @@
 % standard way (the width of each code on the input axis), and also measures
 % the jump in the OUTPUT value, to see what each formula really describes.
 %
-% ANSWER (alpha = 1, C_DAC = 64 units of 35 fF = 2.24 pF; built from 67 units:
+% ANSWER (with the public stand-ins alpha = 1, C_u = 35 fF: C_DAC = 64 units = 2.24 pF;
+% the local values change these numbers, see local_run.txt). Built from 67 units:
 % 63 for the whole steps, 4 for charge halving; 500 chips, full-range ramp)
 % Both formulas are right, for different things:
 %   DNL (width of a code on the input axis, nominal weights): 0.50 LSB = formula B
@@ -19,7 +20,7 @@
 %   INL: 0 at the mid transition, then about 0.5 LSB spread from code 0 out to
 %   about a quarter of the range, back to 0 at the ends (end-point line).
 % "Binary, no calibration, 3 sigma DNL < 0.5 LSB" is formula B: about 23.5 pF,
-% not 94 pF. About 2.4 % of the chips have a missing code at 2.24 pF.
+% not 94 pF. About 2.4 % of the chips have a missing code at 2.24 pF (stand-ins).
 % The charge-halving steps carry mismatch too (both capacitors of each share).
 
 % Binary weights on purpose: this shows the problem. Redundancy is step 6+.
@@ -159,7 +160,12 @@ fprintf('\nfor 3 sigma DNL < 0.5 LSB (input width): C_DAC = %.1f pF with formula
 %    with opposite sign, so the difference is that error twice.
 % INL: at mid-scale the end-point line passes through zero (the converter is
 %    symmetric), so the INL next to mid is the DNL of code 0 itself.
-if abs(sDNL(i0)/form_B_exact - 1) < 0.1 && abs(std(gap)/form_A - 1) < 0.1
+if form_B_exact > 0.5
+    % The formulas add small errors linearly. Near 1 LSB codes go missing, a code
+    % width cannot go below 0 (DNL -1), so the measured spread falls below the
+    % formula. To check the bench itself, run with a smaller A_C (e.g. A_C/3).
+    fprintf('CHECK NOT VALID HERE: the spread (%.2f LSB) is too large for the linear formulas; binary is not usable\n', form_B_exact)
+elseif abs(sDNL(i0)/form_B_exact - 1) < 0.1 && abs(std(gap)/form_A - 1) < 0.1
     disp('CHECK OK: DNL follows formula B, the output jump follows formula A')
 else
     disp('CHECK FAILED')
@@ -180,7 +186,7 @@ subplot(3,1,1);
 plot(x(zoom), code_wc(zoom), 'b', x(zoom), floor(x(zoom)), 'k--'); grid on;
 xlabel('input charge [LSB]'); ylabel('code');
 legend('worst chip', 'ideal', 'Location', 'northwest');
-title('Ladder around mid-scale: binary CDAC from 35 fF units, no calibration');
+title(sprintf('Ladder around mid-scale: binary CDAC from %.1f fF units, no calibration', C_u*1e15));
 subplot(3,1,2);
 plot(codes(inner), DNL(wc,:), 'b', codes(inner), 3*sDNL, 'r', codes(inner), -3*sDNL, 'r'); grid on;
 xlabel('code'); ylabel('DNL [LSB]'); legend('worst chip', '\pm 3\sigma over chips');

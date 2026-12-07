@@ -12,7 +12,8 @@ function w = build_weights(n_tau, v_os, tail, verbose, g_margin, d_margin)
 % A function file because step 7b calls it once per settling time.
 alpha = [];      % MATLAB has a built-in function alpha(); naming it here first tells MATLAB
                  % it is a variable in this function, so the script below can fill it
-zaan_constants;
+keep = {v_os, g_margin, d_margin};  zaan_constants;   % the constants hold these names too
+[v_os, g_margin, d_margin] = keep{:};          % keep the arguments
 if nargin < 4, verbose = false; end
 if nargin < 5, g_margin = 0; end
 if nargin < 6, d_margin = 0; end

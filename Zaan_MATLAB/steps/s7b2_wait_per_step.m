@@ -1,50 +1,43 @@
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%       STEP 7b2: A WAIT PER STEP INSTEAD OF ONE WAIT FOR ALL STEPS       %
+%   STEP 7b2: A WAIT PER STEP, AND THE SWITCH EVERY STEP NEEDS AT SS      %
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 % QUESTION
-% Step 7b gave every step the same wait, n_tau time constants. The SAR is
-% self-timed, so every decision can have its own delay. How short can each
-% wait be, how much time does that save, and do the chips still convert right?
+% How many time constants must each step of w_design settle, what time
+% constant does that allow inside the window of step T, and how low must
+% the on-resistance of each step's switch be at the slow corner?
 %
-% ANSWER (w_design, v_os 0.15 mV, margin 0.2 LSB, last decisions 0.1 LSB, at
-% least 1 tau per step; D from this script): settling drops from 40.7 tau
-% (3.7 tau for all) to 26.4 tau; T / tau at r = 5 from 100.7 to 86.4. 200 chips:
-% none beyond the allowed error. With a wait per step, 12 and 13 decisions are
-% about equally fast; other weights gain little.
+% ANSWER
+% Run it. With the real (local) values the numbers are in local_run.txt.
 %
 % THE STORY
-% 1. Same tau is not the same wait. Every step is built from identical unit
-%    cells (a capacitor with its own switch), so every step has the same
-%    time constant tau = R C. That stays. How LONG we wait after each step is
-%    a separate choice: a self-timed SAR can give every decision its own delay.
-% 2. What a step needs. After step k the part eps w_k has not arrived yet
-%    (eps = e^(-n), n the wait in tau). The next decision sees it as an error.
-%    It is fine as long as it fits in the room that decision has left:
+% 1. Same window, different needs. Every step settles inside the same window
+%    (step T: t2 + t3 + t4 - t5). How many time constants it needs differs:
+%    the unsettled part eps w_k = w_k e^(-n) must fit in the room the next
+%    decision has left:
 %        room = t - mismatch - offset - margin           (step 7a)
 %        w_k e^(-n) <= room   ->   n = ln(w_k / room)
-% 3. Why the waits differ. The big early steps are followed by decisions with
-%    a large tolerance (lots of room): they may go after 1 to 3 tau. The binary
-%    bottom (16 8 4 2 1) has almost no room: there a 16 LSB step needs 3.7 tau.
-%    With one wait for all, every step had to wait as long as the worst one.
-% 4. The last two decisions have no tolerance: their settling error goes
-%    straight to the output. We allow it last_err (0.1 LSB, A).
-% 5. A real circuit always needs some time per step (switch drivers, logic),
-%    so no wait is shorter than min_wait (1 tau, A). Without that floor a free
-%    search finds odd zig-zag lists that never wait; they exploit the model.
+% 2. The big early steps are followed by decisions with a large tolerance:
+%    they may go after 1 to 3 tau. The binary bottom has almost no room.
+%    The last two decisions have no tolerance; their settling error goes to
+%    the output: we allow last_err. No wait is shorter than min_wait.
+% 3. From wait to switch. Step k may have  tau_k = window / n_k.
+%    The step capacitor C_k is connected between the two nodes through one
+%    switch on each plate, so tau = 2 R C_k C_n / (C_k + C_n), with C_n the
+%    node before the step (A, as the workbench timing page):
+%        R_k <= tau_k (C_k + C_n) / (2 C_k C_n)
+%    The switch width is proportional to 1 / R_k. Cadence gives R_on x W of
+%    one switch at ss; then W_k follows.
+% 4. Not in this step: the 16 read switches stay connected and are in the
+%    path of every step too (for later).
 %
 % HAND CHECK (do this on paper)
-% Step 5 of w_design is 16 LSB; the decision after it (decision 6) has
-% t = (8+4+2+1+1) + 1 - 16 = 1 LSB, mismatch 0.37, offset 0.02, margin 0.2:
-%     room = 1 - 0.37 - 0.02 - 0.2 = 0.41 LSB
-%     n    = ln(16 / 0.41) = ln(39) = 3.7 tau
-% Step 1 is 200 LSB; decision 2 has t = (80+40+16+16+8+4+2+1+1) + 1 - 160 = 9 LSB,
-% mismatch 1.30, offset 0.1, margin 0.2:   room = 7.4 LSB,  n = ln(200 / 7.4) = 3.3 tau.
-% Step 4 is 40 LSB with 16 LSB of room: ln(40 / 16) = 0.9, so the floor of 1 tau applies.
+% A step of 16 LSB whose next decision has 0.5 LSB of room: n = ln(16/0.5) = 3.5 tau.
+% With a window of 350 ps: tau = 100 ps. If C_k = 70 fF and C_n = 5 pF:
+% R <= 100 ps x 5.07 pF / (2 x 70 fF x 5 pF) = 0.72 kOhm.
 %
 % WHAT THE CODE DOES
-%   1) values   2) the wait after every step of w_design (step_waits.m)
-%   3) the same for other lists, and the conversion time T / tau
-%   4) 200 chips with these waits: does every chip convert right? (as step 7c)
+%   1) values   2) the wait after every step (step_waits.m)
+%   3) tau and the largest R_on per step at ss   4) 200 chips with these waits
 
 clear; close all; clc;
 zaan_constants;
@@ -52,45 +45,40 @@ zaan_constants;
 %% -----------------------------
 % 1) Values
 % -----------------------------
-w        = w_design;
-v_os     = 0.15e-3;     % comparator offset left after calibration [V]          S (Malki 2014)
-d_margin = 0.2;         % margin every decision with tolerance keeps [LSB]     A (step 7b)
-last_err = 0.1;         % settling error allowed at the last decisions [LSB]   A
-min_wait = 1;           % shortest wait of any step [tau]                      A
-n_same   = 3.7;         % the one wait of step 7b [tau]                        U
-r_list   = [2 5 10];    % comparator + logic delay / tau                       A
+w     = w_design;  n = numel(w);
+Q_LSB = N_ch * C_M * V_FS / 2^N_bits;
+V_REF = alpha * V_FS / 2;
+lsb_u = 2 * C_u * V_REF / Q_LSB;
+window = t2_ss + t3_cmp*k_slow + t4_ss - t5_ss;   % step T [s]
 
 %% -----------------------------
-% 2) The wait after every step of w_design
+% 2) The wait after every step
 % -----------------------------
 [n_wait, room] = step_waits(w, v_os, d_margin, last_err, min_wait);
-fprintf('step [LSB]   room of the next decision [LSB]   wait [tau]\n');
-for k = 1:numel(w)
-    fprintf('%8g   %16.2f   %22.2f\n', w(k), room(k), n_wait(k));
-end
-fprintf('settling in total: %.1f tau with a wait per step, %.1f tau with %.1f tau for all\n\n', ...
-        sum(n_wait), numel(w)*n_same, n_same);
 
 %% -----------------------------
-% 3) Other lists, and the conversion time T / tau = N_dec r + sum of waits
+% 3) tau and R_on per step at ss
 % -----------------------------
-lists = {w_design, build_weights(3.0, v_os, [4 2 1 1], false, 0.02, 0.2), ...
-         build_weights(2.8, v_os, [4 2 1 1], false, 0.02, 0.2), build_weights(4.6, v_os, [4 2 1 1])};
-fprintf('decisions  settling per step   same wait   T/tau at r = %s   list\n', num2str(r_list));
-for i = 1:numel(lists)
-    v = lists{i};  if isempty(v), continue, end
-    nw = step_waits(v, v_os, d_margin, last_err, min_wait);
-    if any(isnan(nw)), fprintf('%9d   no room at a decision                      %s\n', numel(v)+1, num2str(v)); continue, end
-    fprintf('%9d   %10.1f tau   %8.1f tau   %s   %s\n', numel(v)+1, sum(nw), numel(v)*max(nw), ...
-            num2str((numel(v)+1)*r_list + sum(nw), '%7.1f'), num2str(v));
+units = max(w / lsb_u, 1);                         % halving steps: one unit
+C_k   = units * C_u;                               % capacitor of every step [F]
+C_n   = N_ch*C_M + [0, cumsum(2 * C_k)];           % node before every step [F]
+C_n   = C_n(1:n);
+tau_k = window ./ n_wait;                          % [s]
+R_k   = tau_k .* (C_k + C_n) ./ (2 * C_k .* C_n);  % largest on-resistance [Ohm]
+fprintf('w_design %s, window at ss %.0f ps, offset %.2f mV\n\n', num2str(w), window*1e12, v_os*1e3);
+fprintf(' step [LSB]  units  room [LSB]  wait [tau]  tau [ps]  R_on max [Ohm]  width (rel.)\n');
+for k = 1:n
+    fprintf('%10g %6.2f %10.2f %10.2f %9.0f %14.0f %12.2f\n', w(k), units(k), room(k), n_wait(k), tau_k(k)*1e12, R_k(k), max(R_k)/R_k(k));
 end
+fprintf('settling waits in total %.1f tau; longest %.1f tau (binary: 7.6 for every step)\n', sum(n_wait), max(n_wait));
+fprintf('width (rel.) = 1 for the step with the most relaxed switch\n');
 
 %% -----------------------------
 % 4) 200 chips with these waits (the proof of step 7c, now with one eps per step)
 % -----------------------------
-eps_k = exp(-n_wait);                                % unsettled part of every step
+eps_k = exp(-n_wait);
 [t, ~, ~, ~, need] = fixed_errors(w, eps_k, v_os);
-allow = w(end)/2 + max(need(t == 0)) + 0.03;         % last interval + errors without tolerance + ramp step
+allow = w(end)/2 + max(need(t == 0)) + 0.03;       % last interval + errors without tolerance + ramp step
 err = chip_errors(w, eps_k, v_os, 200, 1);
 fprintf('\nevery decision keeps its margin: %d (smallest margin %.2f LSB)\n', ...
         all(t(t > 0) - need(t > 0) >= d_margin - 1e-9), min(t(t > 0) - need(t > 0)));

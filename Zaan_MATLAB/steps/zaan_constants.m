@@ -33,9 +33,9 @@ theta   = 15;        % steering angle used in the studies [deg]                 
 %% -----------------------------
 % Capacitor matching: CDAC in MOM, memory cells in MIM (27 Nov)
 % -----------------------------
-A_C     = 0.0103;    % CDAC, MOM: sigma(C)/C of one capacitor = A_C / sqrt(C in fF)  U (27 Nov, stand-in, not the PDK value)
+A_C     = 0.0103;    % CDAC, MOM: sigma(C)/C of one capacitor = A_C / sqrt(C in fF)  A (public stand-in; the foundry value is in zaan_local.m)
 A_C_mem = 0.0499;    % memory cells, MIM: same definition                          S (PDK Fig. 16)
-C_u = 35e-15;        % CDAC unit capacitor: the smallest MIM in the PDK [F]       S (PDK)
+C_u = 35e-15;        % CDAC unit capacitor [F]                                     A (public stand-in; the MOM cell is in zaan_local.m)
 
 %% -----------------------------
 % Charge balance
@@ -46,6 +46,32 @@ alpha = 1;           % alpha = N C_M / (2 C_DAC), fixed at 1 for now            
 % The weight list in use (steps 7 onward)
 % -----------------------------
 w_design = [200 160 80 40 16 16 8 4 2 1 1];   % step weights [LSB]: step 7b at 3.7 tau, 2 % gain and 0.2 LSB margin   U (23 Nov)
+
+%% -----------------------------
+% Design rules shared by steps 7 and 8 (one value for every step)
+% -----------------------------
+v_os     = 1e-3;     % comparator offset left after its calibration [V]           A (7 Dec: one value for all steps; was 0.15 mV in 7b, 1 mV in 8)
+d_margin = 0.2;      % margin every decision with tolerance keeps free [LSB]      A (step 7b)
+g_margin = 0.02;     % gain margin: the steps reach 2 % beyond full scale         A (step 7b)
+last_err = 0.1;      % settling error allowed at the decisions without tolerance [LSB]   A (step 7b2)
+min_wait = 1;        % shortest wait of any step [tau] (switch drivers, logic)    A (step 7b2)
+
+%% -----------------------------
+% Timing at the slow corner (step T). Public stand-ins here; own Cadence values in zaan_local.m
+% -----------------------------
+t1_cmp   = 431e-12;  % comparator decision, Li 2024 post-layout, tt, 1/10 sigma input [s]   S (Li Table 3.2, p. 31)
+t3_cmp   = 137e-12;  % comparator reset, Li 2024 post-layout, tt [s]              S (Li Table 3.3, p. 32)
+t1_sch   = 367e-12;  % the same on schematic [s]                                  S (Li p. 31)
+t3_sch   = 80.5e-12; % [s]                                                        S (Li p. 32)
+k_slow   = 1.4;      % ss / tt, applied to the comparator as well                 A
+t2_ss    = 1.4 * 736e-12;  % decision -> CMP CLK falls [s]   stand-in: Wang 2026 post-layout x k_slow   S x A (Wang Table 3.3, p. 31)
+t4_ss    = 1.4 * 783e-12;  % reset done -> CMP CLK rises [s] stand-in, as t2      S x A
+t5_ss    = 1.4 * 511e-12;  % decision -> CDAC switch gate [s] stand-in: Wang t logic   S x A (Wang Table 3.4, p. 32)
+t_read   = 0.5e-9;   % read slot at ss: non-overlap + read-switch driver + node settling [s]   A (7 Dec)
+t_short  = 0.39e-9;  % node short at ss [s]                                       A
+t_spare  = 1e-9;     % spare at ss for slow (metastable) decisions [s]            A (owner, 3 Dec)
+offset_every_conversion = true;   % offset comparison in every conversion (Chen p. 118)   U (23 Nov)
+N_dec    = 12;       % decisions per conversion: step T with the own Cadence delays   D, U (7 Dec)
 
 %% -----------------------------
 % Local values under NDA (foundry, PDK, own Cadence)

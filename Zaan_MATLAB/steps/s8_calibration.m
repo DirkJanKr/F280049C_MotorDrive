@@ -8,17 +8,23 @@
 % calibrated sum to 10 bit cost ENOB, and does one more half-LSB step help
 % (12 or 13 decisions, an open decision)?
 %
-% ANSWER (10 chips, all errors on; v_os 1 mV, 4.6 tau, 45 uV are A; D from simulation)
-%   ideal check                          ENOB 10.01
-%   no calibration                       ENOB 9.29, INL 2.2 LSB, missing codes
-%   calibrated, 12 decisions             ENOB 9.53, but 13 missing codes: the rounding
-%   calibrated, 13 decisions (+ 0.5)     ENOB 9.79, DNL 0.54, no missing codes
-%   with the memory gain tones of step 2b (-62.6 dBc) added in power:
-%                                        9.26 (12 decisions), 9.43 (13 decisions)
-% So with the tones, ENOB 9.5 is NOT reached. Step 4 counted the quantisation
-% once (1/12 LSB^2); the second quantisation adds 1/12 (12 decisions) or
-% 1/48 (13 decisions) on top. The memory tones (0.072 LSB^2) are the largest
-% single item after quantisation.
+% ANSWER (10 chips, all errors on; v_os, noise and waits as in zaan_constants)
+% Run it; with the real (local) values the numbers go to local_run.txt.
+% What to look for:
+%   - the ideal check gives ENOB 10.0: the bench is right;
+%   - without calibration the mismatch costs ENOB and gives missing codes;
+%   - calibrated with 12 decisions: the LUT sum is rounded to 10 bit. The last
+%     step is 1 LSB, so the sums lie about 1 LSB apart and the rounding makes
+%     uneven code widths (the second quantisation). With weights close to
+%     nominal (small mismatch) the sums fall on the rounding edges: widths 0
+%     or 2, missing codes. With real mismatch the widths spread instead: large
+%     DNL, codes nearly missing;
+%   - one more half-LSB step (13 decisions) removes them, but step T says
+%     13 decisions do not fit in the frame (only with the offset comparison
+%     during transmit);
+%   - the memory gain tones of step 2b are added in power at the end.
+% Step 4 counted the quantisation once (1/12 LSB^2); the second quantisation
+% adds about 1/12 (12 decisions) or 1/48 (13 decisions) on top.
 
 % THE STORY
 % 1. Calibration. The chip's steps are not their nominal size (mismatch,
@@ -68,8 +74,7 @@ sig_u = A_C / sqrt(C_u * 1e15);
 %% -----------------------------
 % 1) The errors
 % -----------------------------
-v_os  = 1e-3;                     % comparator offset after its own trim [V]    A (step 7f allows 3.5 mV)
-eps_s = exp(-4.6);                % settling, 4.6 tau (step 7b)                 A
+% v_os from zaan_constants; the settling per step comes from step_waits (step 7b2) for each list
 v_n   = 45e-6;                    % comparator noise [V rms] (step 4)            A (target)
 q_mem = sqrt(2 * N_ch * kB * T * C_M);   % memory kT/C on the input [C rms] (step 2a)
 tone_dBc = 10*log10((A_C_mem/sqrt(C_M*1e15))^2 / (2*N_ch));   % memory gain tones, differential cell (step 2b): -65.6 dBc at 280 fF   D
@@ -87,6 +92,7 @@ res = zeros(numel(cases), 5);     % ENOB fft, ENOB eq. 4.73, DNL max, INL max, m
 rng(8, 'twister');
 for c = 1:numel(cases)
     w = w_design;  if c == 4, w = [w_design 0.5]; end
+    eps_s = exp(-step_waits(w, v_os, d_margin, last_err, min_wait));   % per step [ ]
     n = numel(w);
     units = w / lsb_u;
     sig_r = sig_u ./ sqrt(max(units, 1));  sig_r(units < 1) = sig_u;

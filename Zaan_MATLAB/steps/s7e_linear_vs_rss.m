@@ -23,7 +23,7 @@ w = w_design;  n_chips = 200;
 %% -----------------------------
 % 1) Starting point
 % -----------------------------
-v0 = 0.15e-3;  e0 = 0;
+v0 = v_os;  e0 = 0;                        % v_os from zaan_constants
 for e = 0 : 0.0005 : 0.2
     [t, ~, ~, ~, need] = fixed_errors(w, e, v0);
     if all(need(t > 0) <= t(t > 0)), e0 = e; else, break, end

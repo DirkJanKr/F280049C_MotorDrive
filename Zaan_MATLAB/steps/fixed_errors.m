@@ -12,7 +12,7 @@ function [t, mis, off, setl, need, C_node] = fixed_errors(w, eps_settle, v_os)
 %   C_node the node capacitance at every decision [F]
 alpha = [];      % MATLAB has a built-in function alpha(); naming it here first tells MATLAB
                  % it is a variable in this function, so the script below can fill it
-zaan_constants;
+v_in = v_os;  zaan_constants;  v_os = v_in;   % the constants hold a v_os too: keep the argument
 n     = numel(w);
 Q_LSB = N_ch * C_M * V_FS / 2^N_bits;
 V_REF = alpha * V_FS / 2;

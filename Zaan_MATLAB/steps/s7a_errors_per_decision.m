@@ -37,7 +37,6 @@ zaan_constants;
 w          = w_design;   % weight list from zaan_constants [LSB]
 n_tau      = 4.6;        % time constants waited after every step              A
 eps_settle = exp(-n_tau);% part of a step not yet settled: 1 %
-v_os       = 0.15e-3;    % comparator offset left after calibration [V]         S (Malki 2014, p. 1174)
 v_n        = 50e-6;      % comparator noise [V rms], only for the graph         A
 
 %% -----------------------------

@@ -1,2 +1,3 @@
 # Values under NDA (foundry, PDK, own Cadence): never commit
 steps/zaan_local.m
+steps/local_*
