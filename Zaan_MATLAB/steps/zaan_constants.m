@@ -46,3 +46,10 @@ alpha = 1;           % alpha = N C_M / (2 C_DAC), fixed at 1 for now            
 % The weight list in use (steps 7 onward)
 % -----------------------------
 w_design = [200 160 80 40 16 16 8 4 2 1 1];   % step weights [LSB]: step 7b at 3.7 tau, 2 % gain and 0.2 LSB margin   U (23 Nov)
+
+%% -----------------------------
+% Local values under NDA (foundry, PDK, own Cadence)
+% -----------------------------
+% zaan_local.m is git-ignored and never committed. When it exists it overrides
+% the stand-in values above (A_C, C_u, C_M, ...) with the real ones.
+if exist('zaan_local', 'file'), zaan_local; end
