@@ -74,7 +74,7 @@ sig_u = A_C / sqrt(C_u * 1e15);
 %% -----------------------------
 % 1) The errors
 % -----------------------------
-% v_os from zaan_constants; the settling per step comes from step_waits (step 7b2) for each list
+% v_os and n_set from zaan_constants: every step settles n_set tau (simple model)
 v_n   = 45e-6;                    % comparator noise [V rms] (step 4)            A (target)
 q_mem = sqrt(2 * N_ch * kB * T * C_M);   % memory kT/C on the input [C rms] (step 2a)
 tone_dBc = 10*log10((A_C_mem/sqrt(C_M*1e15))^2 / (2*N_ch));   % memory gain tones, differential cell (step 2b): -65.6 dBc at 280 fF   D
@@ -92,7 +92,7 @@ res = zeros(numel(cases), 5);     % ENOB fft, ENOB eq. 4.73, DNL max, INL max, m
 rng(8, 'twister');
 for c = 1:numel(cases)
     w = w_design;  if c == 4, w = [w_design 0.5]; end
-    eps_s = exp(-step_waits(w, v_os, d_margin, last_err, min_wait));   % per step [ ]
+    eps_s = exp(-n_set);
     n = numel(w);
     units = w / lsb_u;
     sig_r = sig_u ./ sqrt(max(units, 1));  sig_r(units < 1) = sig_u;

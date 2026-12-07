@@ -53,8 +53,9 @@ w_design = [200 160 80 40 16 16 8 4 2 1 1];   % step weights [LSB]: step 7b at 3
 v_os     = 1e-3;     % comparator offset left after its calibration [V]           A (7 Dec: one value for all steps; was 0.15 mV in 7b, 1 mV in 8)
 d_margin = 0.2;      % margin every decision with tolerance keeps free [LSB]      A (step 7b)
 g_margin = 0.02;     % gain margin: the steps reach 2 % beyond full scale         A (step 7b)
-last_err = 0.1;      % settling error allowed at the decisions without tolerance [LSB]   A (step 7b2)
-min_wait = 1;        % shortest wait of any step [tau] (switch drivers, logic)    A (step 7b2)
+last_err = 0.1;      % settling error allowed at the decisions without tolerance [LSB]   A (steps 9b, 7b2)
+min_wait = 1;        % shortest wait of any step [tau] (switch drivers, logic)    A (step 7b2, parked)
+n_set    = log(2^(N_bits+1));   % one wait for every step [tau] = 7.6: a full-scale step within 1/2 LSB   U (3 and 7 Dec: simple model)
 
 %% -----------------------------
 % Timing at the slow corner (step T). Public stand-ins here; own Cadence values in zaan_local.m

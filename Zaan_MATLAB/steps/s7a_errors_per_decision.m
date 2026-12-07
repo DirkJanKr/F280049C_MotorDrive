@@ -35,8 +35,8 @@ zaan_constants;
 % 1) Values
 % -----------------------------
 w          = w_design;   % weight list from zaan_constants [LSB]
-n_tau      = 4.6;        % time constants waited after every step              A
-eps_settle = exp(-n_tau);% part of a step not yet settled: 1 %
+n_tau      = n_set;      % time constants waited after every step (simple model: 7.6)  U
+eps_settle = exp(-n_tau);% part of a step not yet settled
 v_n        = 50e-6;      % comparator noise [V rms], only for the graph         A
 
 %% -----------------------------

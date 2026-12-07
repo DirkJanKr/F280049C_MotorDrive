@@ -55,14 +55,14 @@ Reply from the analog team: MOM matches about 2x better than MIM at the same cap
 - Decision (U, 2 Dec): keep redundancy and calibration in the CDAC; memory capacitors stay MIM.
 - Workbench check (D, workbench estimate, not yet trusted): binary fails the DNL at both coefficients; w_design still leaves room at every decision (longest wait about 3.3 tau at baseline, 4.3 tau at worst case, was 3.2). To do: put the advised coefficients in values.js and zaan_constants.m locally (NDA) and rerun MATLAB steps 5, 7b and 8.
 
-## Done (7 Dec evening): MATLAB CDAC flow with worst-case MOM, 12 decisions
+## Done (7 Dec evening): MATLAB CDAC flow, simple model, 12 decisions
 
-- `run_cdac_flow` in `Zaan_MATLAB/steps` runs 3, 5, 6, 7a, T, 7b, 7b2, 7c to 7h, 8 in order; output in `steps/local_run.txt` (NDA, git ignored). Weights in `zaan_local.m` (NDA). MATLAB estimates, not yet trusted.
-- Step T: 12 decisions fit, 13 only with the offset comparison during transmit (D).
-- Step 7b: one 12-decision list with the smallest total switch width (cost = units x wait, A). Redundancy makes the big switches smaller, not fewer.
-- Step 7f: with these waits, the offset after calibration must stay a little above the 1 mV designed for (D). Check against the comparator calibration later.
-- Flag: step 8 with worst-case mismatch gave no missing codes with 12 decisions in 10 chips, but a large DNL; the 24 Nov missing codes came from near-nominal weights. Weakens the missing-code argument for 13, not the DNL one. Owner to decide.
-- [ ] Later: read switches in the settling path; cost function (total width or largest switch); step 7d prediction column only looks at one decision.
+- Owner: no wait per step. Simple model first: every step settles 7.6 tau; non-standard parts only after a decision (7b2 parked).
+- `run_cdac_flow` in `Zaan_MATLAB/steps`: 3, 5, 6, 7a, T, 7b, 9a, 9b, 7c to 7h, 8. Output in `steps/local_run.txt`, weights in `zaan_local.m` (both NDA, git ignored, only on the machine that made them). MATLAB estimates, not yet trusted.
+- 7b: at 7.6 tau the list fits in 12 decisions. 9a: R on per step at 7.6 tau. 9b: the leftover allows one shorter wait for all steps, set by decision 7.
+- Step 8 (7.6 tau): 12 decisions give missing codes from the rounding, 13 do not. Owner to decide.
+- [ ] Step 7f: the offset limit ignores the range; at that limit most chips fail. Fix.
+- [ ] Later: read switches and the earlier steps' own switches in the settling loop; how to spend the leftover (settling, offset or noise).
 
 ## Plan this week (7 Dec): does it fit in 25 ns? Estimate before building the comparator
 

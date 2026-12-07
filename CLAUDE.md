@@ -13,6 +13,7 @@ Project: MSc thesis of Dirk-Jan. Current state and to-do list: `WHERE_WE_ARE.md`
 - Ground truth for formulas: Rabuske 2017 (book). Then Chen 2018, Guo 2024, Malki 2014.
 - Output is 10 bits.
 - The workbench is not the design. Never quote its outputs (for example the CDAC weights 200 160 80 …, 12 decisions, 3.7 τ) as "the design"; call them workbench estimates, not yet trusted, until Dirk-Jan has checked them with his own scripts or Cadence.
+- Models grow in small steps from the standard simple model (CDAC: every step settles 7.6 τ, one wait for all). Add a non-standard part (for example a wait per step) only after Dirk-Jan decides. Question what earlier models assumed; do not carry it over unchecked (7 Dec).
 - Keep usage low: few tool calls, short reports.
 - English: when Dirk-Jan writes in a Dutch way, correct it very briefly at the end of the answer (his phrase → correct phrase, a few words on why). Only the clear cases, at most three per message.
 - When explaining code or a method: tell it as a short cause-and-effect story (oorzaak gevolg), top-level idea first, then follow the flow of the code in plain words, without code. Like the architecture review.

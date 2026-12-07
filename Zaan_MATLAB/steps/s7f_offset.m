@@ -5,7 +5,7 @@
 % How large may the comparator offset v_os be (after its own calibration)
 % with plain binary weights (Rabuske 4.6), and with our weight list w_design?
 %
-% ANSWER (alpha = 1, w_design, the waits of step 7b2, 3 sigma mismatch)
+% ANSWER (alpha = 1, w_design, every step 7.6 tau, 3 sigma mismatch)
 % See the printout. Binary: no missing codes only if |v_os| < alpha V_LSB
 % = 0.98 mV (Rabuske eq. 4.60), checked by simulation. With w_design the
 % limit is set by the decision with the least spare tolerance.
@@ -42,8 +42,7 @@ C_TH  = N_ch * C_M;
 Q_LSB = C_TH * V_FS / 2^N_bits;
 V_REF = alpha * V_FS / 2;
 V_LSB = V_FS / 2^N_bits;
-n_w = step_waits(w_design, v_os, d_margin, last_err, min_wait);   % waits of step 7b2 [tau]
-eps_s = exp(-n_w);                                                 % fixed by the switches: they do not change with v_os
+eps_s = exp(-n_set);                % every step settles n_set tau (simple model)
 
 %% -----------------------------
 % 1) Binary, ideal capacitors: does Rabuske's DNL formula hold?
@@ -76,7 +75,7 @@ for v = 0 : 0.01e-3 : 30e-3
 end
 [t, mis, off, setl, need] = fixed_errors(w, eps_s, v_ok);
 [~, ~, off15] = fixed_errors(w, eps_s, 15e-3);
-fprintf('\nw_design %s, waits of step 7b2 (longest %.1f tau)\n', num2str(w), max(n_w));
+fprintf('\nw_design %s, every step %.1f tau\n', num2str(w), n_set);
 fprintf('decision  tolerance  mismatch  settling  offset room  offset at 15 mV [LSB]\n');
 for k = 1:numel(t)
     fprintf('%6d  %9.2f  %8.2f  %8.2f  %10.2f  %10.2f\n', k, t(k), mis(k), setl(k), t(k)-mis(k)-setl(k), off15(k));

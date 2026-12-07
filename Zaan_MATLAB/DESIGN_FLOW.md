@@ -19,18 +19,19 @@ A step is done when its check passes and I can explain every line. alpha = 1.
 | 6 | How large a mistake can redundancy repair? | 1 | the tolerance t_k, proven | done (story + hand check + simulation) |
 | 7a | Which fixed errors must each decision absorb? | 5, 6 | need per decision: mismatch + offset + settling | done |
 | T | How many decisions fit in the 25 ns frame? | own Cadence clock and driver delays (local), comparator from Li 2024 | N_dec, settling window | done 7 Dec (`sT_decisions_fit.m`): 12 decisions with the post-layout comparator; 13 only with the offset comparison during transmit. Numbers only in `steps/local_run.txt` |
-| 7b | For N_dec decisions, which weight list needs the smallest CDAC switches? | 7a, T | w_design | done 7 Dec: sweep of the building knob; every list judged by its own waits (`step_waits.m`); cost = sum of units x wait (A: switch width proportional to C_k n_k); tail from the unit (`halving_tail.m`). The list follows from the foundry coefficient, so it lives in `zaan_local.m` (NDA). Workbench estimate, not yet trusted |
-| 7b2 | A wait per step, and the switch each step needs at ss | 7b, T | wait, tau and largest R_on per step | done 7 Dec: redundancy relaxes the large steps; the step before the first 1 LSB tolerance decision and the last two decisions keep the longest waits. Read switches not yet in the path (for later) |
+| 7b | Weights when every step settles 7.6 tau: does the list fit in N_dec decisions? | 7a, T | w_design | done 7 Dec (simple model, owner): one wait of 7.6 tau for all steps; fits in 12 decisions. The list follows from the foundry coefficient, so it lives in `zaan_local.m` (NDA). Not yet trusted |
+| 7b2 | A wait per step instead of one wait for all | 7a, 7b | wait per step | parked 7 Dec (owner): simple model first, one wait for all steps. Not in `run_cdac_flow` |
 | 7c | Proof 1: rule met, does every chip convert right? | 7a | proof | done: every chip that meets its own rule converts right |
 | 7d | Proof 2: rule broken, do chips fail where and as much as predicted? | 7a | proof | done |
 | 7e | Proof 3: must the errors be added, or is root-sum-square enough? | 7a | proof | done: root-sum-square lets 19 % of chips fail |
-| 7f | Comparator offset: how much may it have? | 7a, 7b2 | offset limit | done: binary needs v_os < alpha V_LSB = 0.98 mV (Rabuske eq. 4.60, simulated). With the waits of 7b2 fixed, w_design allows only a little more than the v_os it was designed for, because the waits use the room: the offset calibration must hold v_os there |
+| 7f | Comparator offset: how much may it have? | 7a | offset limit | binary done: v_os < alpha V_LSB = 0.98 mV (Rabuske eq. 4.60, simulated). For w_design the printed limit checks the tolerances only, not the range: at that limit most chips fail (7 Dec). To fix: add the range (gain margin) to the limit |
 | 7g | Plate parasitics of the CDAC (Rabuske 4.5) | 7b | parasitic limits | done: no nonlinearity (< 0.1 bit) even fully unbalanced; they change the gain (range lost or codes unused), set by V_REF trim or C_TH. Real C_p from the PDK |
 | 7h | The placeholder noise sources of step 4, simulated | 7b | noise per source | done: CDAC kT/C 0.19 fC, comparator 45 uV = 0.41 fC at the last node, jitter 1 ps 0.13 fC; all match their formula. Switch noise stays a placeholder (Cadence) |
-| 8 | Calibration and the second quantisation (rounding to 10 bit) | 7 | ENOB, DNL, INL | rerun 7 Dec with the local values (numbers in `steps/local_run.txt`). 24 Nov with the public stand-ins: 12 decisions gave missing codes from the rounding. With worst-case mismatch the code widths spread instead (large DNL, no missing code in 10 chips). 13 decisions stay better but do not fit (step T) |
-| 9 | How long must each step settle, given what the errors leave? | 7, Cadence switch | switch size, timing | moved to Cadence (comparator and switches) |
+| 8 | Calibration and the second quantisation (rounding to 10 bit) | 7 | ENOB, DNL, INL | rerun 7 Dec with the local values, every step 7.6 tau (numbers in `steps/local_run.txt`): 12 decisions still give missing codes from the rounding, 13 do not. 13 do not fit (step T) |
+| 9a | The switch of every step when every step settles 7.6 tau | 7b, T | R on max and width per step at ss, binary and w_design | done 7 Dec. Loop: C_k in series with C_PN = C_side/2 + earlier steps (C_0 = C_TH/2, as the workbench). Not yet: read switches, the earlier steps' own switches, plate parasitics |
+| 9b | The redundancy left at 7.6 tau, and one shorter wait for all steps | 9a | leftover per decision, shortest common wait, R on factor | done 7 Dec. The leftover can be spent once (settling, offset or noise): owner to choose |
 
-Run the CDAC steps in order with `run_cdac_flow` (in `steps`): 3, 5, 6, 7a, T, 7b, 7b2, 7c to 7h, 8. Output goes to `steps/local_run.txt` (git ignored, NDA). After 7b, put the printed list in `zaan_local.m` as `w_design` and run again. Without `zaan_local.m` everything runs with the public stand-ins.
+Run the CDAC steps in order with `run_cdac_flow` (in `steps`): 3, 5, 6, 7a, T, 7b, 9a, 9b, 7c to 7h, 8. Output goes to `steps/local_run.txt` (git ignored, NDA). After 7b, put the printed list in `zaan_local.m` as `w_design` and run again. Without `zaan_local.m` everything runs with the public stand-ins.
 
 Rule for every step: a noise or error source enters the model only in its own step, where it is explained and checked. Until then it may appear only as a placeholder, with its assumption and what is needed to check it.
 
@@ -46,6 +47,7 @@ Why this order:
 
 - Rerun with the foundry worst-case MOM coefficient (locally, never committed): 5, 6, 7a to 7h, 8. `A_C = 0.0103` in `zaan_constants.m` is the old stand-in.
 - 7b model: the time table T = N t_comp + sum(n tau) puts settling after each decision. In the self-timed loop settling runs inside the comparator clock round; the round sets the time, settling only has to fit the window t2 + t3 + t4 - t5. The builder also minimises decisions; timing now fixes 12, so the question becomes which 12-decision list needs the smallest switches (wait per step from 7b2, switch width per step proportional to units x wait).
+- Owner 7 Dec: no wait per step for now. Simple model first: every step 7.6 tau (7b, 9a), then what the leftover redundancy allows with one shorter wait for all (9b).
 - 7b2: keep; read the wait as the number of tau that must fit the window, so tau per step = window / wait.
 - Offset left after calibration: 0.15 mV (Malki, 7b and 7b2) against 1 mV (step 8). Our calibration is Chen / Miyahara background; one value to choose.
 - 7g text: CDAC is MOM with symmetric plate parasitics (Chen p. 113), not MIM; the conclusion holds.
