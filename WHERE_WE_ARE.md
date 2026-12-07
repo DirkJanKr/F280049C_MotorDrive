@@ -59,8 +59,9 @@ Reply from the analog team: MOM matches about 2x better than MIM at the same cap
 
 - Owner: no wait per step. Simple model first: every step settles 7.6 tau; non-standard parts only after a decision (7b2 parked).
 - `run_cdac_flow` in `Zaan_MATLAB/steps`: 3, 5, 6, 7a, T, 7b, 9a, 9b, 7c to 7h, 8. Output in `steps/local_run.txt`, weights in `zaan_local.m` (both NDA, git ignored, only on the machine that made them). MATLAB estimates, not yet trusted.
-- 7b: at 7.6 tau the list fits in 12 decisions. 9a: R on per step at 7.6 tau. 9b: the leftover allows one shorter wait for all steps, set by decision 7.
-- Step 8 (7.6 tau): 12 decisions give missing codes from the rounding, 13 do not. Owner to decide.
+- 7b: binary plus two redundant steps (the halving tail's second 1 LSB step, and one binary step used twice); no search. 9a: R on per step at 7.6 tau. 9b: leftover per decision; one shorter wait for all is set by decision 2 (after the MSB step).
+- Step 8: output word 12 bit for now (owner); rounding to 10 bit parked.
+- [ ] Switch sizes: papers give no CDAC switch widths. Textbook 180 nm estimate says the MSB switch is tens of um wide: fine as a transistor, but its gate load is a few times the 50 fF assumed in t5. Next: R on x W of one NMOS at ss in Cadence, then the real t5 load.
 - [ ] Step 7f: the offset limit ignores the range; at that limit most chips fail. Fix.
 - [ ] Later: read switches and the earlier steps' own switches in the settling loop; how to spend the leftover (settling, offset or noise).
 

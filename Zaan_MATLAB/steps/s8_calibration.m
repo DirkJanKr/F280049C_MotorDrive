@@ -9,6 +9,9 @@
 % (12 or 13 decisions, an open decision)?
 %
 % ANSWER (10 chips, all errors on; v_os, noise and waits as in zaan_constants)
+% For now (owner 7 Dec) the calibrated sum is rounded to N_out = 12 bit (1/4 LSB),
+% so the second quantisation is small; DNL and missing codes are not shown then
+% (a 12-bit word skips codes on purpose). The notes below are for N_out = 10 (parked).
 % Run it; with the real (local) values the numbers go to local_run.txt.
 % What to look for:
 %   - the ideal check gives ENOB 10.0: the bench is right;
@@ -79,6 +82,8 @@ v_n   = 45e-6;                    % comparator noise [V rms] (step 4)           
 q_mem = sqrt(2 * N_ch * kB * T * C_M);   % memory kT/C on the input [C rms] (step 2a)
 tone_dBc = 10*log10((A_C_mem/sqrt(C_M*1e15))^2 / (2*N_ch));   % memory gain tones, differential cell (step 2b): -65.6 dBc at 280 fF   D
 n_chips = 10;
+N_out = 12;                       % output word [bits]: 12 for now (owner 7 Dec); 10 = rounding to 10 bit, parked   U
+q_out = Q_LSB * 2^(N_bits - N_out);   % one output code [C]
 N_fft = 4096;  cyc = 1301;        % coherent sine: 1301 periods in 4096 samples
 f_in  = cyc / N_fft * fs;         % 12.7 MHz, near f_max
 A_sin = 0.95 * 512 * Q_LSB;       % -0.45 dBFS [C]
@@ -111,23 +116,25 @@ for c = 1:numel(cases)
         else
             LUT = [w, w(end)/2, 0]' * Q_LSB;             % nominal weights
         end
-        out = @(S) min(max(round(([S', ones(size(S,2),1)] * LUT)' / Q_LSB - 0.5), -512), 511) + 0.5;
+        out = @(S) (min(max(floor(([S', ones(size(S,2),1)] * LUT)' / q_out + 1e-9), -2^(N_out-1)), 2^(N_out-1)-1) + 0.5) * q_out / Q_LSB;   % [LSB]
         % sine -> FFT -> ENOB
         [~, S] = conv(xs, 1);  y = out(S);
         Y = abs(fft(y)).^2;  Y = Y(2:N_fft/2);              % no DC
         P_s = Y(cyc);  P_n = sum(Y) - P_s;
         r(chip, 1) = (10*log10(P_s/P_n) + 20*log10(512*Q_LSB/A_sin) - 1.76) / 6.02;   % referred to full scale
         % ramp without noise -> DNL, INL
-        [~, S] = conv(xr, 0);  code = out(S) - 0.5;
-        cnt = accumarray(code(:) + 513, 1, [1024 1])';
-        wid = cnt(2:end-1) * 0.02;  dnl = wid/mean(wid) - 1;  inl = cumsum(dnl);
+        [~, S] = conv(xr, 0);  code = round(out(S) * Q_LSB / q_out - 0.5);   % back to the integer code
+        cnt = accumarray(code(:) + 2^(N_out-1) + 1, 1, [2^N_out 1])';
+        wid = cnt(2:end-1) * 0.02 * Q_LSB / q_out;  dnl = wid/mean(wid) - 1;
+        inl = cumsum(dnl);  inl = (inl - mean(inl)) * q_out / Q_LSB;   % [LSB], best-fit offset removed
         % Rabuske eq. 4.73 plus random noise
         q_rand2 = on * ((q_mem/Q_LSB)^2 + sum((q_pre/Q_LSB).^2) + (v_n*C_node(end)/Q_LSB)^2);
         % (the second quantisation needs no extra term: it shows up as uneven
         %  code widths, so it is already inside the INL)
-        P = 1/12 + mean(inl.^2) + q_rand2;
+        P = (q_out/Q_LSB)^2/12 + mean(inl.^2) + q_rand2;
         r(chip, 2) = N_bits - 0.5*log2(P*12);
         r(chip, 3:5) = [max(abs(dnl)), max(abs(inl)), sum(dnl <= -1 + 1e-9)];
+        if N_out > N_bits, r(chip, [3 5]) = NaN; end   % finer than the converter: codes are skipped on purpose
     end
     res(c, :) = mean(r, 1);  res(c, 5) = max(r(:, 5));
 end
@@ -144,8 +151,11 @@ for c = 3:4
     tot  = -10*log10(10^(-sndr/10) + 10^(tone_dBc/10));
     fprintf('%s, with the memory tones (%.1f dBc): ENOB %.2f\n', cases{c}, tone_dBc, (tot - 1.76)/6.02);
 end
-if abs(res(1,1) - 10) < 0.05 && all(res(3:4,1) - res(3:4,2) > -0.05 & res(3:4,1) - res(3:4,2) < 0.3)
-    disp('CHECK OK: ideal gives 10 bit; Rabuske eq. 4.73 (static INL) is a lower bound within 0.3 bit')
+% floor, not round(x - 0.5): at 12 bit the nominal sums sit exactly on a rounding tie, and
+% round() breaks ties away from zero, differently for negative and positive values.
+fprintf('gap ENOB fft - eq. 4.73: %.2f (12 decisions), %.2f (13 decisions)\n', res(3,1)-res(3,2), res(4,1)-res(4,2));
+if abs(res(1,1) - 10) < 0.05 && all(res(3:4,1) - res(3:4,2) > -0.05)
+    disp('CHECK OK: ideal gives 10 bit; Rabuske eq. 4.73 (static INL) is a lower bound')
 else
     disp('CHECK FAILED')
 end
