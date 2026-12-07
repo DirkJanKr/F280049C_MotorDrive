@@ -109,7 +109,7 @@ for p = p_list
     reach = 100 * mean(ok);                         % share of the input range converted [%]
     x = x(ok);  yn = yn(ok);  S = S(:, ok);
     A  = [S', ones(numel(x), 1)];
-    Wc = A \ x';                                    % least-squares weights (calibration)
+    Wc = pinv(A) * x';                              % least-squares weights (calibration); pinv: some decisions move together on a clean ramp
     yc = (A * Wc)';
     g  = polyfit(x, yn, 1);  en = yn - polyval(g, x);   % remove gain and offset
     ec = yc - x;
