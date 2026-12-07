@@ -49,3 +49,17 @@ Why this order:
 - Step 8 header: tone level and ENOB from before the differential cell (24 Nov); 12 decisions with a 10-bit LUT conflicts with the timing result (see WHERE_WE_ARE).
 - `ENOB_aim = 9.5` and the `C_u` comment ("smallest MIM") are outdated.
 - Not modelled yet: the read switches in the settling path of every step.
+
+## Plan 7 Dec: bring the steps to the right results, one step per session
+
+Each stage changes one thing, runs, and is checked by hand before the next. NDA values (foundry coefficients, own Cadence delays, MOM cell sizes) go only in a local, git-ignored file `steps/zaan_local.m` that `zaan_constants.m` loads when it exists.
+
+0. Local file: `zaan_local.m` with A_C (worst case), C_u, C_M; `zaan_constants.m` loads it. Check: s0 and s3 print Q_LSB, V_REF, C_DAC and LSB per unit as expected.
+1. Step 5 again: binary DNL with the worst-case MOM. Check: formula B, 512 A / sqrt(C_DAC).
+2. Steps 6 and 7a again: same code, new numbers.
+3. New step T: how many decisions fit in 25 ns (bit cycle t1 + t2 + t3 + t4, fixed parts, spare). Gives N.
+4. Step 7b with N fixed: the 12-decision list with the least switch load; tail from LSB per unit.
+5. Step 7b2: wait per step, then tau per step = window / wait, then relative switch width per step.
+6. Step 7f: offset limit with the new list; choose the offset value.
+7. Step 8: ENOB with 12 decisions and the LUT, against 13 decisions with the offset comparison during transmit only.
+8. Later (Cadence): R_on x W of one switch at ss turns the relative widths into real widths (old step 9).
