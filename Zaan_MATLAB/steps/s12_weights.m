@@ -29,8 +29,9 @@
 %    1. Binary. Steps 256, 128, ... down to one unit capacitor (one unit
 %       moves lsb_per_unit LSB, step 06). Binary alone has no tolerance:
 %       every error ends up in the output (step 08).
-%    2. Redundant step 1 comes for free with the halving: one unit halved
-%       twice gives 2, 1 and 1 LSB (halving_tail.m). The second 1 LSB step
+%    2. Redundant step 1 comes with the halving: one unit is halved down to
+%       1 LSB, then one more 1 LSB step is added (halving_tail.m; 8 LSB per
+%       unit gives 4 2 1 1). The second 1 LSB step
 %       gives every decision above it 1 LSB of tolerance: enough for the
 %       small errors at the bottom.
 %    3. Redundant step 2: one binary step used twice. Every decision before
@@ -44,11 +45,11 @@
 %    N_dec decisions (step 11). Nothing is searched or optimised.
 %    The tolerance that is left over is step 17.
 %
-%  HAND CHECK (do this on paper, 4 LSB per unit)
+%  HAND CHECK (do this on paper, public stand-ins: 8 LSB per unit)
 %    Binary: 256 + 128 + 64 + 32 + 16 + 8 + 4 + 2 + 1 = 511; the last step
 %    once more (the last interval): 512 = full scale, nothing to spare.
-%    With the second 1 LSB step: 513. With 8 used twice: 521, so 9 LSB beyond
-%    full scale, and every decision before the pair has 8 + 1 = 9 LSB tolerance.
+%    With the second 1 LSB step: 513. With 2 used twice: 515, so 3 LSB beyond
+%    full scale, and every decision before the pair has 2 + 1 = 3 LSB tolerance.
 %
 %  THE VALUES THIS STEP USES
 %    lsb_per_unit   from C_u, C_M and alpha (step 06)           D
@@ -57,7 +58,7 @@
 %    N_dec 12                                                    D, U (step 11)
 %
 %  WHAT YOU SHOULD SEE
-%    Local (4 LSB per unit): 256 128 64 32 16 8 8 4 2 1 1, 12 decisions.
+%    Local: your list is in local_run.txt (NDA).
 %    Public (8 LSB per unit): 256 128 64 32 16 8 4 2 2 1 1, 12 decisions.
 %    CHECK OK twice: the list fits, and standard_weights.m gives the same.
 %

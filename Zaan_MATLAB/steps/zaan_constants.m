@@ -81,7 +81,7 @@ theta   = 15;        % steering angle used in the studies [degrees]             
 %    2 Dec  the foundry: the MOM model is predictive, "very ideal"; design
 %           with their baseline or worst-case coefficient (values NDA).
 %    7 Dec  design with the WORST case (foundry advice). The real value,
-%           worked out from the area of the fm4m1 cell, is in zaan_local.m.
+%           worked out from the area of your MOM unit cell, is in zaan_local.m.
 A_C     = 0.0103;    % CDAC (MOM) [1/sqrt(fF)]                                    A (stand-in; real value in zaan_local.m)
 A_C_mem = 0.0499;    % memory cells (MIM) [1/sqrt(fF)]                            S (PDK Fig. 16)
 C_u = 35e-15;        % CDAC unit capacitor [F]                                    A (stand-in; real MOM cell in zaan_local.m)

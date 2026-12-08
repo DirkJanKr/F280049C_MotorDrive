@@ -26,7 +26,7 @@
 %     2 Dec  the foundry: that MOM model is "very ideal"; use a baseline or a
 %            worst-case coefficient. You decided: keep redundancy and
 %            calibration in the CDAC.
-%     7 Dec  worst case, from the fm4m1 area 3.08 x 6.04 um (zaan_local.m).
+%     7 Dec  worst case, from the area of your MOM unit cell (zaan_local.m, NDA).
 %            With it, plain binary has so much spread that the linear
 %            formulas no longer hold (DNL cannot go below -1): the check then
 %            says "not valid here" and binary is simply not usable.

@@ -21,10 +21,10 @@
 %            reservoir of Guo 2024. Why not more than 1: a larger alpha gains
 %            little (own derivation, THESIS_SOURCES.md) and costs V_REF and
 %            reference energy.
-%     7 Dec  your local start point: unit capacitor fm4m1 and exactly 4 LSB
-%            per unit. One unit moves 2 C_u V_REF, and with alpha = 1 that is
+%     7 Dec  your local start point: a MOM unit capacitor and a whole number
+%            of LSB per unit (values in zaan_local.m, NDA). One unit moves
+%            2 C_u V_REF, and with alpha = 1 that is
 %                LSB per unit = 2 C_u V_REF / Q_LSB = 64 alpha C_u / C_M
-%            so 4 LSB per unit needs C_M = 64 x C_u / 4 (zaan_local.m).
 %
 %  THE FORMULAS (with their source)
 %    A capacitor C charged to V_REF and placed across the nodes moves

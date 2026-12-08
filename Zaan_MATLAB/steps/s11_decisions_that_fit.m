@@ -58,7 +58,7 @@
 %
 %  WHAT YOU SHOULD SEE
 %    Local values: 12 decisions fit (13 only with the offset comparison
-%    during transmit); the window is about 0.39 ns. Public stand-ins: only 6
+%    during transmit); the window is in local_run.txt. Public stand-ins: only 6
 %    fit, because Wang's clock gates are slow; the check then says so.
 %
 %  WHAT THIS STEP GIVES TO THE NEXT STEPS
