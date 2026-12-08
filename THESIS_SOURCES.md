@@ -23,3 +23,11 @@ Hotta et al. 2010 (IEEJ); Chang, Lee, Boning 2011 (GLSVLSI); IEICE Electronics E
 | 3058 | "In contrast to a voltage-domain SAR ADC, the input offset of the comparator in a charge-sharing ADC would result in a dynamic charge offset that degrades the conversion linearity" | Why the comparator offset must be calibrated (decided 23 Nov) | S |
 | 3057 | Comparator core is a double-rail latch-type voltage sense amplifier [41] (Schinkel 2007); "Its first stage is sized to ensure a sufficiently low input-referred noise." | Comparator choice; Chen gives no reason against the StrongARM | S |
 
+
+## Chen 2018, PhD thesis (TU Delft), chapter 5: comparator offset calibration
+
+| Page | Quote | Supports | Status |
+|---|---|---|---|
+| 123 | "Figure 5.18 shows the transient response of one subarray output with the proposed background comparator offset calibration enabled. Upon initialization, the offset settling process takes about 120 ADC cycles (~ 4 µs) to converge. Without calibration, the original output offset of the tested subarray (also shown in Figure 5.18) is as about 6 LSB, which is reduced to -1 LSB after calibration." | Offset budget for the redundancy (MATLAB steps 10, 12, 18): about 6 LSB output offset before calibration, about 1 LSB after. One measured subarray, not a spread; his comparator, not ours | S |
+| 118 | "by triggering one more comparison, the polarity of the offset can be detected, allowing the charge pump to adjust the bias voltage of the auxiliary input pair. ... The background calibration can be disabled by nulling the input of the extra logic stage." | The background calibration we copy (decided 23 Nov) | S |
+| 118 | "the input common-mode of the comparator slightly decreases as the SAR conversion proceeds, which leads to a bit-dependent dynamic offset. However, since the input common-mode variation is only a small portion of the final voltage used for calibration, the resulting offset variation and dynamic error charge have a negligible impact on the linearity." | The calibration nulls the offset at the end-of-conversion common mode; what stays is a bit-dependent part, small in his design (to check for ours) | S |
