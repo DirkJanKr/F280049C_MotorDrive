@@ -71,6 +71,7 @@ Reply from the analog team: MOM matches about 2x better than MIM at the same cap
 
 Owner, 7 Dec: less time on the review deck (freeze it; add the timing verdict on Thursday). Goal by Thursday: a yes or no on whether 12 (or 13) decisions + 1 offset comparison fit in 25 ns at ss, with a comparator at the noise target. Build the comparator only if the estimate says yes with margin.
 Fit: t read + t short + t rst + (N + 1) t cycle + spare <= 25 ns, with t cycle = t1 + max(t2 + t3 + t4, t5 + k τ).
+Approach (owner, 8 Dec, U): fill the frame at ss first, t round = (25 ns - t read - t short - t spare) / (N + 1); then make t1 (at the noise target) and t5 as short as possible; the rest is the window: window = t round - t1 - t5. t2 + t3 + t4 only fill the round (add a delay in the clock path up to t round - t1). Close the loop: window, τ, switch width, gate load, t5.
 - [ ] 1. Allowed comparator time at ss: fill in the measured orange (2, 4) and blue (5) paths, solve for the t1 + t3 that is left (numbers local).
 - [ ] 2. Can a double-tail reach that t1 at 50 to 100 µV? Scale from Li 2024 (hand estimate). Check two couplings: the bigger input pair adds capacitance to the summing node (smaller voltage per LSB), and the bigger clocked devices load CMP CLK (orange path slower; parked item E2 comes back).
 - [ ] 3. Piece C: one CDAC switch, R on at ss, τ, does k τ fit the window.
