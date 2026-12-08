@@ -1,7 +1,19 @@
-# Where we are (updated 7 Dec 2026)
+# Where we are (updated 8 Dec 2026)
 
 One page. Tick a box when done. If you get lost: come back here.
 The same list with links to every page and script: workbench page Progress (first page, `#progress`).
+
+## New (8 Dec): review storyline, C M from the CDAC, transducer spread
+
+- Review: the owner's order of the design story is in `REVIEW_STORYLINE.md`. The current deck (4 Dec, local) is with the owner; a new session gets it as an upload and maps its slides onto the storyline.
+- C M follows from the CDAC, not from the memory (D, MATLAB estimates, not yet trusted). One unit carries n u = 128 C u V REF / (C M V FS) LSB, so C M = 128 C u V REF / (n u V FS). n u must be a power of two (halving). The tail below the last unit step leaves 1 LSB of tolerance whatever n u is; at the worst-case MOM coefficient 8 LSB per unit leaves about a quarter of the offset buffer of 4 LSB per unit, and 13 decisions do not help (runs local). The lowest V REF at alpha >= 1 is 0.5 V, which is also where a plain NMOS switch is strongest. So C M = 32 C u V REF / V FS (value local).
+- [ ] Owner: confirm 4 LSB per unit, or rerun with the foundry baseline coefficient (8 LSB per unit could then hold, half the memory).
+- Doubling V REF and C M: same CDAC, double memory area, four times the reference energy, and 1.0 V is a weak point for plain switches (both NMOS and PMOS overdrive about 0.2 to 0.3 V near mid-supply, generic V TH, A). Not worth it.
+- The CDAC precharge switch to V REF is speed-critical: the reset slot is about 0.2 to 0.57 ns (A), so R <= t pre / (15.2 C k) per switch (two switches in series).
+- Transducer (Xiaoxi, PMUT engineer, 8 Dec, personal communication from an internal report; A): centre frequency CV 1 to 2 %, transmit sensitivity CV 17 to 36 % for different process splits; receive sensitivity not found, assumed similar. Consequences (D): clutter floor under the beam sigma g² / N ch = -27 to -21 dB; memory gain tones (about -55 dB even at 1 % cell mismatch) are far below, so no scrambling for gain tones and no larger C M for matching. The offset pattern from switch injection (0.16 fC per cell, step 05) stays. Centre frequency spread: phase error about 2 to 5 degrees (Q about 2, A), small next to whole-sample delay rounding.
+- [ ] Ask Xiaoxi: is the CV over the elements of one array or over a wafer? Which split is ours? Can the report be cited?
+- Flag: `zaan_constants.m` (C M comment) says the mismatch tones keep the cell this large; the 8 Dec derivation says the CDAC sets C M. Fix the comment when 4 LSB per unit is confirmed.
+- [ ] Cadence, piece C: one CDAC step (already precharged) joined in parallel or antiparallel to the comparator nodes by its switch pair; settling within t2 + t3 + t4 - t5, and the charge the pair adds. Setup to be agreed with the owner first.
 
 ## Done: gm/ID slides (ET4252 deck, `gmid_all.pdf`)
 

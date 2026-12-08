@@ -45,3 +45,11 @@ Kurosawa, Kobayashi, Maruyama, Sugawara, Kobayashi, "Explicit analysis of channe
 | Chen, thesis p. 93 | "Two interference tones appear at fractions of the sampling frequency (fS/8, fS/4), which dominate the noise floor and thus reduce the dynamic range. After enabling mismatch-scrambling ... these tones get eliminated from the output spectrum, at the expense of a small increase in the noise floor." Also: "the subarray outputs signals are dominated by (correlated) mismatch-related tones" | Memory mismatch tones are real on silicon; scrambling removes them; tones of different subarrays can be correlated (against the independence assumption of step 04) | S |
 | Yu, thesis p. 39 | "the gain variation of the transducer elements is on the order of 4 dB. Elements with such gain variations are acceptable for producing ultrasound images with good quality. However, to ensure an overall accuracy of the ultrasound receiver, the gain variation of the receive electronics must be below the gain variations of transducer elements." | Budget gain errors against the transducer spread, not against ENOB | S |
 | Yu, thesis p. 62 | "well below the sensitivity variation of the transducer elements, which is about ±2 dB based on the measurement results shown in Chapter 2 on 9 transducer elements." Same page: the LNA-TGC drives "250 fF capacitive loads, which are the input capacitances of the micro-beamformer" | One measured transducer (9 elements, his PZT prototype), not ours. 250 fF: possible origin of the C M start value (to check) | S |
+
+## Transducer spread (Xiaoxi, PMUT engineer, personal communication, 8 Dec 2026)
+
+Not a paper: cite as personal communication, or ask for the internal report and its page.
+
+| Source | Quote | Used for |
+|---|---|---|
+| Xiaoxi, message of 8 Dec 2026 | "I found a report showing center frequency CV 1% - 2%, and transmit sensitivity 17% - 36% for different split. No receive sensitivity was found, but I suppose it should be consistent with transmit sensitivity" | Memory gain tones against the transducer clutter floor (sigma g² / N ch = -27 to -21 dB); centre frequency phase error. Status A until the report can be cited. |
