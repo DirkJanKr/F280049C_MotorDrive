@@ -6,6 +6,17 @@ Status: S paper and page, D derived, A assumption, U owner decision. Numbers fro
 
 Before the chain: title, the three questions, top-level architecture, Chen 2018 to Zaan, charge sharing in one slide (`REVIEW_PLAN.md` section 3, slides 1 to 7).
 
+## Rev 2 order (8 Dec, after the owner's comments on the draft deck)
+
+The local deck (`Architecture_Review_Zaan_11-12_rev2.pptx`, scratchpad, not committed: it holds local numbers) follows this order. No questions on the slides; part titles are statements.
+
+- Intro: title, contents, top-level architecture (redrawn), four numbers, Chen 2018, beamformer, 22 cells, charge sharing, why we stay in the charge domain, reference with a reservoir, CDAC in MOM and memory in MIM.
+- Part 1, the CDAC size: start from Chen 2018 (alpha 0.4, V REF 200 mV, so C M = C DAC / 20); conventional sizing with the formula C DAC >= (3072 A C)^2 fF; the smallest MOM unit (mismatch, memory cell size); binary cannot repair; redundancy; calibration (right code, LUT; back to 10 bits on chip or raw out: not decided); what sets the CDAC size; charge halving; why 4 LSB per unit (mismatch of one unit in the 1 LSB tail, no offset).
+- Part 2, the memory cells and the comparator: tile capacitors per step with percentages (alpha 0.4); price 2, the comparator sees less; alpha penalty; offset trimmed (Chen); offset can be trimmed, noise cannot; a quiet, fast comparator costs power (Li 2024, Wang 2026, Chen 2018); alpha = 1 buys room; memory mismatch is not the limit.
+- Part 3, decisions in 25 ns: the 25 ns graph (offset comparison right after the node short, Chen p. 118; or only in transmit); the two loops (comparator clock sets the pace); frame and bit cycle; window left for settling; at most 12 decisions.
+- Part 4: tolerance formula (moved here); weights without an offset column; tolerance left for settling; spend the leftover.
+- End: Zaan in one picture, DFT test points, plan as a month timeline, open decisions, backup.
+
 ## Part 1: how big must the CDAC be?
 
 1. **Matching.** The MOM matching at the foundry's worst-case coefficient is poor, so a plain binary CDAC would need a very large area. Backing: step 08 (DNL formula), foundry advice of 2 Dec. S (foundry), D.
