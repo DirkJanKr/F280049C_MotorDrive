@@ -1,6 +1,26 @@
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%   C1: THE DOUBLE-TAIL COMPARATOR AS A HAND MODEL: DELAY AND NOISE       %
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% ========================================================================
+%  C1   THE DOUBLE-TAIL COMPARATOR AS A HAND MODEL: DELAY AND NOISE
+%  ========================================================================
+%
+%  WHERE THIS FITS IN THE STORY
+%    A side branch of the steps folder, written 1 Dec, before Cadence.
+%    Step 11 needs the comparator decide time t1 and reset time t3. This
+%    hand model gave a first feel for them. Since 3 Dec step 11 uses Li 2024
+%    (the same double-tail, post-layout) instead, and your own Cadence will
+%    replace both. Keep this file to understand WHY the delay grows when the
+%    input is small (the log in point 4 below).
+%
+%  HOW WE GOT HERE
+%     1 Dec  this hand model, generic 180 nm values (all A).
+%     3 Dec  Li 2024 numbers replace it in step 11 (t1 431 ps, t3 137 ps, tt).
+%    Open: comparator architecture and its noise per decision (your decision).
+%
+%  WHAT YOU SHOULD SEE
+%    The first-stage size from the noise target, a table of delay against
+%    input (about 46 ps more per factor 10 smaller input), the delay at 1 LSB
+%    and at a hard decision, and the energy per decision.
+%  ========================================================================
+%
 % QUESTION
 % How long does the comparator take to decide an input of 1 LSB, and how
 % does that depend on its sizes? Which first-stage capacitance does the noise
@@ -77,10 +97,13 @@ fprintf('first stage: C D = %.0f fF per node, I D = %.2f mA per side, W1 = %.0f 
 % 3) Delay against input
 % -----------------------------
 dVin = logspace(-5, -1, 9);                          % 10 uV to 100 mV
-dV0  = min(k_pass * Aint * dVin, VDD/2);             % difference at the latch input [V]
+dV0  = k_pass * Aint * dVin;                         % difference at the latch input [V]
+dV0  = min(dV0, VDD/2);                              % it cannot be larger than half the supply
 td   = t_int + tau_reg * log((VDD/2) ./ dV0);
 fprintf('\n  input        delay\n');
-for i = 1:numel(dVin), fprintf('%9.3g mV   %6.3f ns\n', dVin(i)*1e3, td(i)*1e9); end
+for i = 1 : numel(dVin)
+    fprintf('%9.3g mV   %6.3f ns\n', dVin(i)*1e3, td(i)*1e9);
+end
 fprintf('slope: %.0f ps per decade (Schinkel measured 37 to 44 in 90 nm)\n', tau_reg*log(10)*1e12);
 
 %% -----------------------------
@@ -91,7 +114,7 @@ t_hard = t_int + tau_reg*log((VDD/2)/(k_pass*Aint*v_noise/10));
 fprintf('\n1 LSB (%.2f mV): %.2f ns;  hard decision (sigma/10 = %.0f uV): %.2f ns\n', v_lsb*1e3, t_lsb*1e9, v_noise/10*1e6, t_hard*1e9);
 
 %% -----------------------------
-% 5) Energy per decision and the ratio r for the weight design (step 7b2)
+% 5) Energy per decision and the ratio r (used by the parked wait per step, parked/p1)
 % -----------------------------
 E = 2 * CD * VDD * dVint;                            % both Di nodes discharged and recharged [J]
 fprintf('energy of the first stage: %.2f pJ per decision; at 13 decisions x 40 MS/s: %.2f mW\n', E*1e12, E*13*40e6*1e3);

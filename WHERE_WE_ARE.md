@@ -55,6 +55,13 @@ Reply from the analog team: MOM matches about 2x better than MIM at the same cap
 - Decision (U, 2 Dec): keep redundancy and calibration in the CDAC; memory capacitors stay MIM.
 - Workbench check (D, workbench estimate, not yet trusted): binary fails the DNL at both coefficients; w_design still leaves room at every decision (longest wait about 3.3 tau at baseline, 4.3 tau at worst case, was 3.2). To do: put the advised coefficients in values.js and zaan_constants.m locally (NDA) and rerun MATLAB steps 5, 7b and 8.
 
+## Done (8 Dec): MATLAB steps rewritten as one readable story
+
+- `Zaan_MATLAB/steps` now reads s01 to s21 in story order (specification, memory cell, CDAC size and noise, redundancy and weights, proofs, switches, offset, parasitics, everything together). Every header says where we are, the question, how we got here (dates, decisions), the values with status, and what you should see. Old to new names: `Zaan_MATLAB/DESIGN_FLOW.md`.
+- Run everything with `run_all_steps` (was `run_cdac_flow`). Numbers checked against the old flow, local and public: identical. Steps after 12 use `standard_weights.m`, not `w_design` (public numbers from step 10 on change for that reason).
+- Parked: `parked/p1_wait_per_step.m`, `parked/p2_weights_by_search.m`. Finding (D): the 23 Nov search no longer gives 200 160 80 40 16 16 8 4 2 1 1 with today's assumptions (CDAC MOM, offset 1 mV); the workbench default list rests on old assumptions.
+- `zaan_local.m` keeps working; its `w_design` line is no longer used by the steps.
+
 ## Done (7 Dec evening): MATLAB CDAC flow, simple model, 12 decisions
 
 - Owner: no wait per step. Simple model first: every step settles 7.6 tau; non-standard parts only after a decision (7b2 parked).

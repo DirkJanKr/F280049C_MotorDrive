@@ -1,3 +1,16 @@
+% ========================================================================
+% CGG PER UM   gate capacitance per micrometre of width, from the gm/ID tables
+% ========================================================================
+% WHERE THIS FITS IN THE STORY
+%   Step 16 gives the width of every CDAC switch in "unit switches". To turn
+%   that into a gate load for the driver (the t5 path of step 11) you need the
+%   gate capacitance per um. This script reads it from your gm/ID CSV files
+%   (exported from Cadence, PDK data: NDA, never in the repo).
+%   The idea:  gm = Cgg 2 pi fT,  so  Cgg / W = (gm/ID) (ID/W) / (2 pi fT).
+% HOW WE GOT HERE
+%   4 Dec  written to estimate the MSB switch gate load (8 Dec review: the
+%          MSB gates load the driver more than the testbench assumed).
+% ========================================================================
 % Gate capacitance per um of width from the gm/ID CSVs: Cgg/W = (gm/ID)(ID/W) / (2 pi fT)
 % Put beside the eight CSV files and click Run. Prints Cgg/W in fF/um for NMOS and PMOS.
 % fT is taken in saturation, so for a switch that is fully on this is a lower estimate.

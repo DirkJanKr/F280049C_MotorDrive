@@ -1,82 +1,164 @@
-%% zaan_constants.m   All given values of the Zaan converter, in one place
-% This is a script, not a function: every step runs it at the top with
-%     zaan_constants;
-% and then has all these variables in its workspace.
-% Status after each value:  S = paper or PDK   D = derived   A = assumption   U = my or team decision
-% Change a value here and every step that runs afterwards uses the new value.
+%% ========================================================================
+%  ZAAN_CONSTANTS   Every given value of the Zaan converter, in one place
+%  ========================================================================
+%  Every step starts with the line
+%      zaan_constants;
+%  That runs this file. After it, every value below exists inside the step.
+%  Change a value here, and every step you run afterwards uses the new value.
+%
+%  Every value carries a status, so you always know how sure it is:
+%     S   from a paper, a datasheet or the PDK (with the page)
+%     D   derived: worked out from other values
+%     A   assumption: a reasonable guess that still has to be checked
+%     U   a decision by you (or the team), with the date
+%
+%  Values under NDA (foundry coefficients, PDK cells, your own Cadence
+%  delays) are NOT in this file. They live in zaan_local.m, which git ignores
+%  and which is never committed. The last lines of this file run zaan_local.m
+%  when it exists, and every value set there REPLACES the value of the same
+%  name here. Without zaan_local.m all steps still run, with the public
+%  stand-in values below (marked "stand-in").
+%
+%  Note for the workbench: a test (SAR_ADC_Simulator/test/matlab-sync.test.mjs)
+%  reads C_M, alpha, N_ch, N_bits, V_FS, fs, M_cells, ENOB_aim, C_u, A_C and
+%  w_design from this file. Keep those lines as "name = number;" at the start
+%  of a line, or the test cannot read them.
 
-%% -----------------------------
-% Physics
-% -----------------------------
+
+%% ------------------------------------------------------------------------
+%  1) Physics
+%  ------------------------------------------------------------------------
 kB = 1.380649e-23;   % Boltzmann constant [J/K]                                   S
-T  = 300;            % temperature [K]                                            A
+T  = 300;            % temperature for the noise [K] (27 C)                       A
+% Open point: the timing is checked at 85 C (358 K). At 358 K every kT/C
+% noise power is 19 % larger than at 300 K. For later.
 
-%% -----------------------------
-% Specification
-% -----------------------------
+
+%% ------------------------------------------------------------------------
+%  2) The specification: what the converter must do
+%  ------------------------------------------------------------------------
+% These came with the thesis assignment and the system (beamformer, probe).
 N_bits   = 10;       % output bits                                                U
-fs       = 40e6;     % sample rate [S/s]                                          U
-V_FS     = 1.0;      % full scale, differential peak-to-peak [V]                  U
-N_ch     = 16;       % channels summed into one converter (one tile)              U
-ENOB_aim = 9.5;      % effective number of bits we aim for                        U
-f_max    = 13e6;     % highest signal frequency, band edge [Hz]                   U
+fs       = 40e6;     % sample rate [samples per second]                           U
+V_FS     = 1.0;      % full scale: differential, peak to peak [V]                 U
+N_ch     = 16;       % channels added into one converter (one tile)               U
+f_max    = 13e6;     % highest signal frequency: edge of the echo band [Hz]       U
+ENOB_aim = 9.5;      % effective number of bits we first aimed for                U
+% ENOB_aim is OUTDATED: on 18 Nov an ENOB below 9.5 was accepted and a new
+% target is not set yet. It stays here because step 01 and step 07 show how a
+% target turns into a noise budget, and because the workbench reads it.
 
-%% -----------------------------
-% Beamformer and memory cells
-% -----------------------------
+
+%% ------------------------------------------------------------------------
+%  3) The beamformer and its memory cells
+%  ------------------------------------------------------------------------
+% Every channel writes its sample into a memory cell; the cells of 16
+% channels are later read together onto the converter's input nodes.
 C_M     = 280e-15;   % one memory capacitor [F]                                   A (start value)
-M_cells = 22;        % memory cells per channel                                   D (±15 deg, 25 ns slots)
-pitch   = 200e-6;    % element pitch [m]                                          U
+% 280 fF is the start value of the review of 18 Nov. Locally (zaan_local.m,
+% 7 Dec) it becomes 270.4 fF, so that one CDAC unit moves exactly 4 LSB
+% (step 06 shows why). Step 03 shows kT/C allows much smaller; step 04 shows
+% the tones from mismatch are what keeps the cell this large.
+M_cells = 22;        % memory cells per channel                                   D
+% 22 cells: steering to 15 degrees across 16 elements needs up to
+% 15 x 200 um x sin(15 deg) / 1540 m/s = 504 ns of delay = 20.2 samples of 25 ns.
+% Why 22 and not 21 is not written down anywhere (open question).
+pitch   = 200e-6;    % element pitch of the probe [m]                             U
 c_sound = 1540;      % speed of sound in tissue [m/s]                             S
-theta   = 15;        % steering angle used in the studies [deg]                   U
+theta   = 15;        % steering angle used in the studies [degrees]               U
 
-%% -----------------------------
-% Capacitor matching: CDAC in MOM, memory cells in MIM (27 Nov)
-% -----------------------------
-A_C     = 0.0103;    % CDAC, MOM: sigma(C)/C of one capacitor = A_C / sqrt(C in fF)  A (public stand-in; the foundry value is in zaan_local.m)
-A_C_mem = 0.0499;    % memory cells, MIM: same definition                          S (PDK Fig. 16)
-C_u = 35e-15;        % CDAC unit capacitor [F]                                     A (public stand-in; the MOM cell is in zaan_local.m)
 
-%% -----------------------------
-% Charge balance
-% -----------------------------
-alpha = 1;           % alpha = N C_M / (2 C_DAC), fixed at 1 for now              U (review 18 Nov)
+%% ------------------------------------------------------------------------
+%  4) Capacitor matching
+%  ------------------------------------------------------------------------
+% sigma(C)/C of ONE capacitor = A_C / sqrt(C in fF): a bigger capacitor
+% matches better, with the square root of its size.
+% History:
+%   25 Nov  PDK Monte Carlo: MOM matched about 30 times better than MIM.
+%   27 Nov  CDAC in MOM, memory cells in MIM (decided). A_C = 0.0103 put in
+%           as a public stand-in for MOM.
+%    1 Dec  the analog team: in silicon MOM is only about 2 times better.
+%    2 Dec  the foundry: the MOM model is predictive, "very ideal"; design
+%           with their baseline or worst-case coefficient (values NDA).
+%    7 Dec  design with the WORST case (foundry advice). The real value,
+%           worked out from the area of the fm4m1 cell, is in zaan_local.m.
+A_C     = 0.0103;    % CDAC (MOM) [1/sqrt(fF)]                                    A (stand-in; real value in zaan_local.m)
+A_C_mem = 0.0499;    % memory cells (MIM) [1/sqrt(fF)]                            S (PDK Fig. 16)
+C_u = 35e-15;        % CDAC unit capacitor [F]                                    A (stand-in; real MOM cell in zaan_local.m)
 
-%% -----------------------------
-% The weight list in use (steps 7 onward)
-% -----------------------------
-w_design = [200 160 80 40 16 16 8 4 2 1 1];   % step weights [LSB]: step 7b at 3.7 tau, 2 % gain and 0.2 LSB margin   U (23 Nov)
 
-%% -----------------------------
-% Design rules shared by steps 7 and 8 (one value for every step)
-% -----------------------------
-v_os     = 1e-3;     % comparator offset left after its calibration [V]           A (7 Dec: one value for all steps; was 0.15 mV in 7b, 1 mV in 8)
-d_margin = 0.2;      % margin every decision with tolerance keeps free [LSB]      A (step 7b)
-g_margin = 0.02;     % gain margin: the steps reach 2 % beyond full scale         A (step 7b)
-last_err = 0.1;      % settling error allowed at the decisions without tolerance [LSB]   A (steps 9b, 7b2)
-min_wait = 1;        % shortest wait of any step [tau] (switch drivers, logic)    A (step 7b2, parked)
-n_set    = log(2^(N_bits+1));   % one wait for every step [tau] = 7.6: a full-scale step within 1/2 LSB   U (3 and 7 Dec: simple model)
+%% ------------------------------------------------------------------------
+%  5) The charge balance
+%  ------------------------------------------------------------------------
+% alpha = N_ch C_M / (2 C_DAC): how big the memory charge is next to the
+% CDAC (Rabuske eq. 4.58). Decided in the review of 18 Nov: alpha = 1, so
+% V_REF = alpha V_FS / 2 = 0.5 V, delivered from outside the chip (step 06).
+alpha = 1;           % charge balance                                             U (18 Nov)
 
-%% -----------------------------
-% Timing at the slow corner (step T). Public stand-ins here; own Cadence values in zaan_local.m
-% -----------------------------
-t1_cmp   = 431e-12;  % comparator decision, Li 2024 post-layout, tt, 1/10 sigma input [s]   S (Li Table 3.2, p. 31)
-t3_cmp   = 137e-12;  % comparator reset, Li 2024 post-layout, tt [s]              S (Li Table 3.3, p. 32)
-t1_sch   = 367e-12;  % the same on schematic [s]                                  S (Li p. 31)
-t3_sch   = 80.5e-12; % [s]                                                        S (Li p. 32)
-k_slow   = 1.4;      % ss / tt, applied to the comparator as well                 A
-t2_ss    = 1.4 * 736e-12;  % decision -> CMP CLK falls [s]   stand-in: Wang 2026 post-layout x k_slow   S x A (Wang Table 3.3, p. 31)
-t4_ss    = 1.4 * 783e-12;  % reset done -> CMP CLK rises [s] stand-in, as t2      S x A
-t5_ss    = 1.4 * 511e-12;  % decision -> CDAC switch gate [s] stand-in: Wang t logic   S x A (Wang Table 3.4, p. 32)
-t_read   = 0.5e-9;   % read slot at ss: non-overlap + read-switch driver + node settling [s]   A (7 Dec)
-t_short  = 0.39e-9;  % node short at ss [s]                                       A
-t_spare  = 1e-9;     % spare at ss for slow (metastable) decisions [s]            A (owner, 3 Dec)
-offset_every_conversion = true;   % offset comparison in every conversion (Chen p. 118)   U (23 Nov)
-N_dec    = 12;       % decisions per conversion: step T with the own Cadence delays   D, U (7 Dec)
 
-%% -----------------------------
-% Local values under NDA (foundry, PDK, own Cadence)
-% -----------------------------
-% zaan_local.m is git-ignored and never committed. When it exists it overrides
-% the stand-in values above (A_C, C_u, C_M, ...) with the real ones.
-if exist('zaan_local', 'file'), zaan_local; end
+%% ------------------------------------------------------------------------
+%  6) The weight list for the workbench
+%  ------------------------------------------------------------------------
+% The steps do NOT use this list any more. Since 7 Dec the weights follow a
+% fixed rule (step 12, function standard_weights.m): binary steps plus two
+% redundant steps. Every step that needs the weights calls standard_weights,
+% so the list always fits the values in this file and in zaan_local.m.
+% This line is the old list of 23 Nov (built by a search at 3.7 tau, see
+% parked/p2_weights_by_search.m). It stays only because the workbench still
+% starts from it (test above). To change: workbench and this line together.
+w_design = [200 160 80 40 16 16 8 4 2 1 1];   % old list of 23 Nov, workbench only   U (23 Nov), replaced 7 Dec
+
+
+%% ------------------------------------------------------------------------
+%  7) Design rules: one value for every step (7 Dec)
+%  ------------------------------------------------------------------------
+% Before 7 Dec some steps had their own value (offset 0.15 mV in one step,
+% 1 mV in another). Now every step uses the values below.
+v_os     = 1e-3;     % comparator offset left after its calibration [V]          A
+% 1 mV is a placeholder: the offset calibration (Chen 2018, decided 23 Nov)
+% leaves some offset; how much is not known until the comparator exists.
+d_margin = 0.2;      % margin every decision with tolerance keeps free [LSB]     A (23 Nov)
+g_margin = 0.02;     % gain margin: the steps reach 2 % beyond full scale        A (23 Nov)
+last_err = 0.1;      % settling error allowed at decisions without tolerance [LSB]  A
+min_wait = 1;        % shortest wait of any step [tau] (parked file p1 only)     A
+n_set    = log(2^(N_bits+1));   % how long every step settles [tau] = 7.6       U (3 and 7 Dec)
+% n_set = ln(2^11) = 7.6 tau: after 7.6 time constants a full-scale step has
+% settled to half an LSB. This is the standard simple model: every step gets
+% the same wait. You decided (3 Dec, again 7 Dec): start simple, add a
+% different wait per step only after a decision.
+
+
+%% ------------------------------------------------------------------------
+%  8) Timing at the slow corner (step 11)
+%  ------------------------------------------------------------------------
+% One decision is one round of the comparator clock CMP CLK:
+%   t1  CMP CLK rises -> the comparator decides
+%   t2  decision -> CMP CLK falls          (clock gates: the orange path)
+%   t3  the comparator resets
+%   t4  reset done -> CMP CLK rises again  (clock gates)
+%   t5  decision -> the CDAC switch gate   (logic: the blue path)
+% Public stand-ins here (Li 2024 and Wang 2026, two TU Delft theses with the
+% same comparator as Chen 2018). Your own Cadence delays are in zaan_local.m.
+t1_cmp   = 431e-12;  % comparator decision, Li post-layout, tt, input 1/10 sigma [s]  S (Li Table 3.2, p. 31)
+t3_cmp   = 137e-12;  % comparator reset, Li post-layout, tt [s]                    S (Li Table 3.3, p. 32)
+t1_sch   = 367e-12;  % the same on schematic [s]                                   S (Li p. 31)
+t3_sch   = 80.5e-12; % [s]                                                         S (Li p. 32)
+k_slow   = 1.4;      % slow corner / typical: how much slower ss is than tt        A
+t2_ss    = 1.4 * 736e-12;  % decision -> CMP CLK falls [s]: Wang post-layout x 1.4   S x A (Wang Table 3.3, p. 31)
+t4_ss    = 1.4 * 783e-12;  % reset done -> CMP CLK rises [s], as t2                  S x A
+t5_ss    = 1.4 * 511e-12;  % decision -> CDAC switch gate [s]: Wang logic x 1.4      S x A (Wang Table 3.4, p. 32)
+t_read   = 0.5e-9;   % read slot at ss: non-overlap, read-switch driver, settling [s]  A (7 Dec)
+t_short  = 0.39e-9;  % node short at ss [s]                                         A
+t_spare  = 1e-9;     % spare at ss for slow (metastable) decisions [s]              A (you, 3 Dec)
+offset_every_conversion = true;   % one offset comparison in every conversion (Chen p. 118)   U (23 Nov)
+N_dec    = 12;       % decisions per conversion: what step 11 finds with your Cadence delays  D, U (7 Dec)
+
+
+%% ------------------------------------------------------------------------
+%  9) Your local values under NDA
+%  ------------------------------------------------------------------------
+% zaan_local.m is git-ignored and never committed. When it exists, it runs
+% now and replaces the stand-ins above (A_C, C_u, C_M, the delays, ...).
+if exist('zaan_local', 'file')
+    zaan_local;
+end

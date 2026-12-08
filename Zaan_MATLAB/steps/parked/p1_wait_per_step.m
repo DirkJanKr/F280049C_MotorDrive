@@ -1,3 +1,23 @@
+%% ========================================================================
+%  PARKED 1   A WAIT PER STEP (23 Nov)
+%  (old name: step 7b2)
+%  ========================================================================
+%
+%  WHY THIS IS PARKED
+%    7 Dec, you: start from the standard simple model, every step 7.6 tau,
+%    one wait for all (steps 12 and 16). A wait per step is a non-standard
+%    part; it comes back only if you decide so. It is kept here because it
+%    shows what the redundancy could buy: much shorter waits after the big
+%    early steps.
+%
+%  HOW TO RUN
+%    From the steps folder:  cd parked; p1_wait_per_step
+%    It uses the old helpers in this folder (fixed_errors.m, chip_errors.m,
+%    cs_sar.m, step_waits.m); they do the same as the new ones in steps/.
+%    It now runs on the standard list of step 12 (on 23 Nov it ran on the
+%    old list 200 160 80 40 16 16 8 4 2 1 1).
+%  ========================================================================
+%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %   STEP 7b2: A WAIT PER STEP, AND THE SWITCH EVERY STEP NEEDS AT SS      %
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -40,12 +60,14 @@
 %   3) tau and the largest R_on per step at ss   4) 200 chips with these waits
 
 clear; close all; clc;
+addpath('..');                % the constants and standard_weights.m are one folder up
 zaan_constants;
 
 %% -----------------------------
 % 1) Values
 % -----------------------------
-w     = w_design;  n = numel(w);
+chosen = standard_weights();
+w     = chosen.weights;  n = numel(w);
 Q_LSB = N_ch * C_M * V_FS / 2^N_bits;
 V_REF = alpha * V_FS / 2;
 lsb_u = 2 * C_u * V_REF / Q_LSB;
@@ -65,7 +87,7 @@ C_n   = N_ch*C_M + [0, cumsum(2 * C_k)];           % node before every step [F]
 C_n   = C_n(1:n);
 tau_k = window ./ n_wait;                          % [s]
 R_k   = tau_k .* (C_k + C_n) ./ (2 * C_k .* C_n);  % largest on-resistance [Ohm]
-fprintf('w_design %s, window at ss %.0f ps, offset %.2f mV\n\n', num2str(w), window*1e12, v_os*1e3);
+fprintf('weights %s, window at ss %.0f ps, offset %.2f mV\n\n', num2str(w), window*1e12, v_os*1e3);
 fprintf(' step [LSB]  units  room [LSB]  wait [tau]  tau [ps]  R_on max [Ohm]  width (rel.)\n');
 for k = 1:n
     fprintf('%10g %6.2f %10.2f %10.2f %9.0f %14.0f %12.2f\n', w(k), units(k), room(k), n_wait(k), tau_k(k)*1e12, R_k(k), max(R_k)/R_k(k));

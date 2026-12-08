@@ -1,4 +1,13 @@
 function gmid_table(f)
+% ========================================================================
+% GMID TABLE   one row per gm/ID value: current density, fT, gain
+% ========================================================================
+% WHERE THIS FITS IN THE STORY
+%   For sizing the comparator input pair (c1) and the switches (step 16)
+%   with the gm/ID method: pick gm/ID, read the current density, get W.
+%   Works on the generic public table (180nch.mat) or your PDK table (NDA,
+%   kept in SAR_ADC_Simulator/local-data).
+% ========================================================================
 % GMID_TABLE  gm/ID, current density, fT, intrinsic gain and gm/ID x fT of one
 % lookup table (Murmann format: struct with ID, GM, GDS, CGG over L, VGS, VDS, VSB).
 %   f  path to the .mat file, e.g. 180nch.mat (generic, public) or your PDK table

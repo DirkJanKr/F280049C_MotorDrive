@@ -3,13 +3,17 @@
 Behavioural model of the Zaan charge-sharing SAR ADC, built step by step, all in charge
 (Q = Q+ - Q-). Runs in MATLAB and Octave, no toolboxes.
 
-- `steps/zaan_constants.m`: every given value with its status (S, D, A, U). Each step runs it at the top.
-- `steps/sN_....m`: one script per design step, run with F5 or section by section (Ctrl+Enter).
-  Each starts with its question and answer, works the idea out in numbered sections,
-  and ends with a check against a hand calculation.
-- Helper functions (one job each, explained in their header): `cs_sar.m` one conversion, `fixed_errors.m` tolerance and fixed errors per decision, `chip_errors.m` many random chips on a ramp.
-- From step 6 on, every script starts with THE STORY (the idea, cause and effect), a hand check you can do on paper, and WHAT THE CODE DOES; the sections follow the story.
-- `DESIGN_FLOW.md`: the order of the steps and their status.
+- `steps/s01_...m` to `steps/s21_...m`: the story, one question per step, in the order the
+  design was decided. Read them in number order. Run one with F5, or section by section
+  (Ctrl+Enter). Every file starts with where we are in the story, the question, the idea as
+  cause and effect, how we got here (dates and decisions), the values with their status,
+  and what you should see. Every step ends with a check (CHECK OK or PROOF OK).
+- `steps/run_all_steps.m`: runs the whole story; the printout goes to `steps/local_run.txt`.
+- `steps/zaan_constants.m`: every given value with its status (S, D, A, U). Each step runs it
+  at the top. NDA values go in `steps/zaan_local.m` (git ignored), which it loads.
+- Helper functions (one job each, explained in their header): see `DESIGN_FLOW.md`.
+- `steps/parked/`: methods we tried and parked (a wait per step, the weight search of 23 Nov).
+- `DESIGN_FLOW.md`: the story map, the status of every step, and the old to new names.
 
 Rule: a noise or error source enters the model only in its own step, where it is
 explained and checked. Before that it can only appear as a placeholder, with its
