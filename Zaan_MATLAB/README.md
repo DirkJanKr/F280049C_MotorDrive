@@ -11,7 +11,7 @@ Behavioural model of the Zaan charge-sharing SAR ADC, built step by step, all in
 - `steps/run_all_steps.m`: runs the whole story; the printout goes to `steps/local_run.txt`.
 - `steps/zaan_constants.m`: every given value with its status (S, D, A, U). Each step runs it
   at the top. NDA values go in `steps/zaan_local.m` (git ignored), which it loads.
-- Helper functions (one job each, explained in their header): see `DESIGN_FLOW.md`.
+- Helper functions (one job each, explained in their header): see `DESIGN_FLOW.md`. The weight list every later step uses comes from `steps/chosen_weights.m` (step 12b).
 - `steps/parked/`: methods we tried and parked (a wait per step, the weight search of 23 Nov).
 - `DESIGN_FLOW.md`: the story map, the status of every step, and the old to new names.
 

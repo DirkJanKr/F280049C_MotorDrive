@@ -1,4 +1,4 @@
-function errors = errors_per_decision(weights, settle_left, offset_voltage)
+function errors = errors_per_decision(weights, settle_left, output_offset, values)
 % ERRORS_PER_DECISION   The tolerance of every decision, and the fixed errors
 %                       it must absorb (the rule of step 10)
 %
@@ -8,88 +8,82 @@ function errors = errors_per_decision(weights, settle_left, offset_voltage)
 %     mismatch  the steps are not exactly their design size. At decision k,
 %               step k and all later steps can be off: 3 sigma of their
 %               errors, added in power (they are independent of each other).
-%     offset    the comparator offset v_os is a charge v_os * C_node, and the
-%               node grows with every step. The part every decision shares is
-%               just a shift of the output; only the difference with the last
-%               decision, v_os (C_end - C_node,k), uses tolerance.
+%     offset    the comparator offset is a charge v_os * C_node, and the node
+%               grows with every step. We give it as the OUTPUT offset s [LSB]
+%               (what papers measure): the whole output shifts by
+%                   s = v_os C_end / Q_LSB
+%               and at decision k the part
+%                   s (C_end - C_node,k) / C_end
+%               differs from the last decision and uses tolerance.
 %     settling  the step before has not fully arrived yet: the part
 %               settle_left * w(k-1) is still missing.
 %   need_k = mismatch + offset + settling      (added: step 15 proves why)
+%   The shift s itself uses RANGE: the steps must reach
+%       full scale + mismatch of all steps + s
+%   (errors.reach and errors.reach_needed below; checked in list_carries.m).
 %
 % INPUTS
 %   weights          step sizes in LSB, largest first (n steps, n + 1 decisions)
 %   settle_left      part of a step still missing at the next decision,
 %                    e^(-number of tau); one number for every step, or one per step
-%   offset_voltage   comparator offset left after its calibration [V]
+%   output_offset    output offset s left after calibration [LSB]
+%   values           (optional) the constants from design_values.m; only the
+%                    search of step 12b passes them, to be fast
 %
-% OUTPUT: a struct ("errors") with one row per field, one value per decision:
+% OUTPUT: a struct ("errors"), one value per decision:
 %   errors.tolerance          t_k [LSB]
 %   errors.mismatch           3 sigma of this step and all later ones [LSB]
 %   errors.offset             offset error [LSB]
 %   errors.settling           unsettled part of the step before [LSB]
 %   errors.need               mismatch + offset + settling [LSB]
-%   errors.node_capacitance   the node capacitance at every decision [F]
+%   errors.node_capacitance   the node at every decision [F]
+% and for the whole list:
+%   errors.reach              how far the steps reach: sum + last step [LSB]
+%   errors.reach_needed       full scale + mismatch of all steps + s [LSB]
+%
+% MATLAB DETAIL: MATLAB has a built-in function alpha(); design_values.m
+% names alpha as a variable first, so the constants can fill it.
 
-% MATLAB detail: MATLAB has a built-in function called alpha. Writing
-% alpha = [] first tells MATLAB that alpha is a plain number in this
-% function, so zaan_constants below may fill it in.
-alpha = [];
-zaan_constants;          % the given values: N_ch, C_M, C_u, A_C, ...
+if nargin < 4
+    values = design_values();
+end
 
 n_steps = numel(weights);
 
-% One LSB of charge, the reference voltage, and how many LSB one unit moves
-% (steps 01 and 06).
-Q_LSB        = N_ch * C_M * V_FS / 2^N_bits;
-V_REF        = alpha * V_FS / 2;
-lsb_per_unit = 2 * C_u * V_REF / Q_LSB;
-sigma_unit   = A_C / sqrt(C_u * 1e15);      % relative spread of one unit capacitor
-
-% ---- The spread of every step, in LSB --------------------------------
+% The spread of every step [LSB]. Whole units average out (1/sqrt(units));
+% a step below one unit is one unit with part of its charge: its spread is
+% that of one unit.
 sigma_step = zeros(1, n_steps);
 for k = 1 : n_steps
-    units = weights(k) / lsb_per_unit;
+    units = weights(k) / values.lsb_per_unit;
     if units >= 1
-        % A step built from whole units: the unit errors add in power, so
-        % the relative spread shrinks with the square root of the units.
-        sigma_step(k) = sigma_unit / sqrt(units) * weights(k);
+        sigma_step(k) = values.sigma_unit / sqrt(units) * weights(k);
     else
-        % A step made by halving one unit: it carries the spread of one unit (A).
-        sigma_step(k) = sigma_unit * weights(k);
+        sigma_step(k) = values.sigma_unit * weights(k);
     end
 end
 
-% ---- The node capacitance at every decision ---------------------------
-% Decision 1 sees only the memory cells, N_ch C_M. Every step that joins
-% adds 2 C_step to each node (Rabuske eq. 4.21). A halving step still uses
-% one whole unit capacitor.
+% The node at every decision: the memory capacitance plus both plates of
+% every step joined so far (a halving step still uses one whole unit).
 node_capacitance    = zeros(1, n_steps + 1);
-node_capacitance(1) = N_ch * C_M;
+node_capacitance(1) = values.C_TH;
 added = 0;
 for k = 1 : n_steps
-    units = weights(k) / lsb_per_unit;
-    added = added + 2 * max(units, 1) * C_u;
-    node_capacitance(k+1) = N_ch * C_M + added;
+    units = weights(k) / values.lsb_per_unit;
+    added = added + 2 * max(units, 1) * values.C_u;
+    node_capacitance(k+1) = values.C_TH + added;
 end
 C_end = node_capacitance(end);
 
-% ---- Tolerance and the three fixed errors, decision by decision -------
 tolerance = tolerance_per_decision(weights);
 mismatch  = zeros(1, n_steps + 1);
 offset    = zeros(1, n_steps + 1);
 settling  = zeros(1, n_steps + 1);
-
 for k = 1 : n_steps + 1
-    % Mismatch: this step and all later steps, 3 sigma, added in power.
-    % (The last decision has no step of its own: its mismatch is 0.)
     if k <= n_steps
         mismatch(k) = 3 * sqrt(sum(sigma_step(k:end).^2));
     end
-
-    % Offset: only the part that differs from the last decision.
-    offset(k) = offset_voltage * (C_end - node_capacitance(k)) / Q_LSB;
-
-    % Settling: the part of the step before that has not arrived yet.
+    offset(k) = output_offset * (C_end - node_capacitance(k)) / C_end;
     if k >= 2
         if numel(settle_left) == 1
             part = settle_left;            % the same for every step
@@ -100,11 +94,12 @@ for k = 1 : n_steps + 1
     end
 end
 
-% ---- Put everything in one struct --------------------------------------
 errors.tolerance        = tolerance;
 errors.mismatch         = mismatch;
 errors.offset           = offset;
 errors.settling         = settling;
-errors.need             = mismatch + offset + settling;
+errors.need             = mismatch + abs(offset) + settling;   % the offset can push either way
 errors.node_capacitance = node_capacitance;
+errors.reach            = sum(weights) + weights(end);
+errors.reach_needed     = values.full_scale + mismatch(1) + abs(output_offset);
 end

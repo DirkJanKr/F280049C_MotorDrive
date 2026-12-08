@@ -55,6 +55,14 @@ Reply from the analog team: MOM matches about 2x better than MIM at the same cap
 - Decision (U, 2 Dec): keep redundancy and calibration in the CDAC; memory capacitors stay MIM.
 - Workbench check (D, workbench estimate, not yet trusted): binary fails the DNL at both coefficients; w_design still leaves room at every decision (longest wait about 3.3 tau at baseline, 4.3 tau at worst case, was 3.2). To do: put the advised coefficients in values.js and zaan_constants.m locally (NDA) and rerun MATLAB steps 5, 7b and 8.
 
+## Done (8 Dec): weights for the errors we do not know yet (MATLAB step 12b)
+
+- The comparator offset is now written as the output offset s in LSB, as papers measure it: Chen 2018 measured about 6 LSB before his background calibration and -1 LSB after (p. 123, S). s_os = 2 LSB after calibration (A). In the model v_os = s Q LSB / C end.
+- Range check fixed in steps 12 and 18: the whole shift s counts (Rabuske eq. 4.63), not only the offset part at decision 1. The standard list therefore copes with about half the offset we thought (public stand-ins: 2.7 LSB, 1.3 mV).
+- New step 12b and `chosen_weights.m` (owner chose the search list): the list with the largest offset buffer, every step 7.6 τ. Built from the bottom, every step as large as all decisions allow; bisection on the comparator offset voltage; then the top steps as small as that offset allows. Public stand-ins: 168 160 96 48 24 16 8 4 2 1 1, 13.2 LSB (6.2 mV), 1.5 % more CDAC capacitance. Local list and numbers in `steps/local_run.txt`. Steps 10 to 21 use it. MATLAB estimates, not yet trusted; the search is greedy and not proven best.
+- Settling gets what is left: step 12b prints the shortest wait per decision; one wait for all is set by the decision with the least room (step 17).
+- [ ] Owner: is s_os = 2 LSB a fair value after calibration? Does the ADC power down between receive windows (Chen's calibration needs about 120 cycles to settle, p. 123)?
+
 ## Done (8 Dec): MATLAB steps rewritten as one readable story
 
 - `Zaan_MATLAB/steps` now reads s01 to s21 in story order (specification, memory cell, CDAC size and noise, redundancy and weights, proofs, switches, offset, parasitics, everything together). Every header says where we are, the question, how we got here (dates, decisions), the values with status, and what you should see. Old to new names: `Zaan_MATLAB/DESIGN_FLOW.md`.
@@ -71,7 +79,7 @@ Reply from the analog team: MOM matches about 2x better than MIM at the same cap
 - [ ] Switch sizes: papers give no CDAC switch widths. Textbook 180 nm estimate says the MSB switch is tens of um wide: fine as a transistor, but its gate load is a few times the 50 fF assumed in t5. Next: R on x W of one NMOS at ss in Cadence, then the real t5 load.
 - [ ] t5 path (7 Dec, D): the bit register is a DFF with D tied high, so it only acts as an edge-triggered set, and it is the largest piece of t5. Next: in Cadence, replace it with a set-reset latch of two NAND2 cells (the gate output is already the active-low set) and measure t5 again. The saving can go to the window or to the round (12 or 13 decisions).
 - [ ] t5 end point (7 Dec, A): t5 is measured to 50 % of VDD at the switch gate, but an NMOS switch with its source near 0.9 V only conducts from about V node + V T. The 9a switch estimate also left out the body effect (textbook V ov about 0.24 V instead of 0.4 V, so about 1.7 x wider switches). Check window and R on at the same corner, including a low supply.
-- [ ] Step 7f: the offset limit ignores the range; at that limit most chips fail. Fix.
+- [x] Step 7f (now step 18): the offset limit includes the range (8 Dec).
 - [ ] Later: read switches and the earlier steps' own switches in the settling loop; how to spend the leftover (settling, offset or noise).
 
 ## Plan this week (7 Dec): does it fit in 25 ns? Estimate before building the comparator

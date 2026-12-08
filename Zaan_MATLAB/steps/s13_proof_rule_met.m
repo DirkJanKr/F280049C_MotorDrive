@@ -34,10 +34,12 @@
 %  HOW WE GOT HERE
 %    20 Nov  written together with the rule (step 10).
 %     7 Dec  now run on the standard list of step 12 instead of the old one.
+%     8 Dec  now run on the chosen list of step 12b; the offset is the output
+%            offset s_os = 2 LSB (A).
 %
 %  THE VALUES THIS STEP USES
-%    weights   standard_weights.m (step 12)                 D
-%    v_os      1 mV                                         A
+%    weights   chosen_weights.m (step 12b)                  D
+%    s_os      output offset 2 LSB                          A
 %    200 chips, random seed 1 (same chips every run)        choice
 %
 %  WHAT YOU SHOULD SEE
@@ -52,7 +54,7 @@
 
 clear; close all; clc;
 zaan_constants;
-chosen  = standard_weights();
+chosen  = chosen_weights();
 w       = chosen.weights;          % [LSB]
 n_chips = 200;
 
@@ -61,7 +63,7 @@ n_chips = 200;
 % Try a growing settling error; stop at the first one that breaks the rule.
 settle_ok = 0;
 for e = 0 : 0.0005 : 0.2
-    errors = errors_per_decision(w, e, v_os);
+    errors = errors_per_decision(w, e, s_os);
     has_tolerance = errors.tolerance > 0;
     if all(errors.need(has_tolerance) <= errors.tolerance(has_tolerance))
         settle_ok = e;              % still fine, remember it
@@ -70,7 +72,7 @@ for e = 0 : 0.0005 : 0.2
     end
 end
 
-errors = errors_per_decision(w, settle_ok, v_os);
+errors = errors_per_decision(w, settle_ok, s_os);
 has_tolerance = errors.tolerance > 0;
 % Allowed output error: half the last step (the last interval), plus the
 % fixed errors of the decisions that have no tolerance.
@@ -80,7 +82,7 @@ fprintf('weights %s\nthe rule allows up to %.2f %% unsettled (%.1f tau)\n', ...
 
 
 %% 2) 200 chips at that limit
-[largest_error, real_weights] = random_chips_on_a_ramp(w, settle_ok, v_os, n_chips, 1);
+[largest_error, real_weights] = random_chips_on_a_ramp(w, settle_ok, s_os, n_chips, 1);
 
 
 %% 3a) The design rule

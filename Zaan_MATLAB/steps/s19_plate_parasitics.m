@@ -47,6 +47,7 @@
 %            V_REF, which is external).
 %    27 Nov  CDAC in MOM, so u near 0.
 %     7 Dec  now run on the standard list of step 12.
+%     8 Dec  now run on the chosen list of step 12b.
 %
 %  A CONTRADICTION TO FLAG
 %    V_CM = 0.6 V here (A). The switch remark of step 16 (8 Dec) assumed the
@@ -60,7 +61,7 @@
 %    decisions decide which node gets it, so the nodes differ by up to p C_DAC.
 %
 %  THE VALUES THIS STEP USES
-%    weights standard_weights.m (D); ideal capacitors; V_CM 0.6 V (A).
+%    weights chosen_weights.m (D); ideal capacitors; V_CM 0.6 V (A).
 %
 %  WHAT YOU SHOULD SEE
 %    A table over p and u. Small ENOB loss everywhere (nominal and
@@ -77,7 +78,7 @@ C_TH  = N_ch * C_M;                       % memory capacitance per side [F]
 Q_LSB = C_TH * V_FS / 2^N_bits;
 V_REF = alpha * V_FS / 2;
 V_CM  = 0.6;                              % input common mode [V]                 A
-chosen = standard_weights();
+chosen = chosen_weights();
 w     = chosen.weights;
 n     = numel(w);
 C_k   = w * Q_LSB / (2 * V_REF);          % ideal step capacitors [F]

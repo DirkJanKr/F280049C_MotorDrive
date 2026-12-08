@@ -1,4 +1,4 @@
-function [largest_error, real_weights] = random_chips_on_a_ramp(weights, settle_left, offset_voltage, n_chips, seed)
+function [largest_error, real_weights] = random_chips_on_a_ramp(weights, settle_left, output_offset, n_chips, seed)
 % RANDOM_CHIPS_ON_A_RAMP   Many random chips convert a slow ramp; how far
 %                          off is each chip at its worst? (steps 12 to 18)
 %
@@ -14,7 +14,7 @@ function [largest_error, real_weights] = random_chips_on_a_ramp(weights, settle_
 % INPUTS
 %   weights          step sizes in LSB, largest first
 %   settle_left      part of a step still missing at the next decision
-%   offset_voltage   comparator offset [V]
+%   output_offset    output offset s left after calibration [LSB]
 %   n_chips          how many chips
 %   seed             start of the random numbers (the same seed gives the
 %                    same chips every run)
@@ -45,9 +45,11 @@ for k = 1 : n_steps
     end
 end
 
-% The node at every decision (for the offset charge v_os * C_node).
+% The node at every decision. The offset charge is v_os * C_node, with
+% v_os = s Q_LSB / C_end (the output offset s written as a voltage).
 ideal = errors_per_decision(weights, 0, 0);
 node_capacitance = ideal.node_capacitance;
+v_offset = output_offset * Q_LSB / node_capacitance(end);   % [V]
 
 % A slow ramp over the whole input range, in steps of 0.03 LSB [C].
 ramp = (-(2^(N_bits-1)) + 0.5 : 0.03 : 2^(N_bits-1) - 0.5) * Q_LSB;
@@ -63,7 +65,7 @@ for chip = 1 : n_chips
     % Convert the ramp with offset and settling switched on, read with the
     % chip's own real weights (ideal_setup reads with the real charges).
     setup = ideal_setup(Q_real);
-    setup.offset_charge = offset_voltage * node_capacitance;
+    setup.offset_charge = v_offset * node_capacitance;
     setup.settle_left   = settle_left;
     output = one_conversion(ramp, setup);
 

@@ -45,7 +45,7 @@ tail       = halving_tail(lsb_per_unit);
 first_list = [binary, tail];
 
 % 3. The largest need of the first list sets the repeated step.
-first = errors_per_decision(first_list, settle_left, v_os);
+first = errors_per_decision(first_list, settle_left, s_os);
 repeated_step = 2^ceil(log2(max(first.need) + d_margin));
 
 % Put the repeated step into the list, keep the list largest first.

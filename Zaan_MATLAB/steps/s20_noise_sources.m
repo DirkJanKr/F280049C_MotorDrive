@@ -34,6 +34,7 @@
 %  HOW WE GOT HERE
 %    22 Nov  this step (old 7h): every source within a few % of its formula.
 %     7 Dec  now run on the standard list of step 12.
+%     8 Dec  now run on the chosen list of step 12b.
 %
 %  HAND CHECK (public stand-ins)
 %    a) C_DAC about 2.24 pF: sqrt(4 x 1.38e-23 x 300 x 2.24e-12) = 0.192 fC = 0.044 LSB
@@ -61,7 +62,7 @@ zaan_constants;
 C_TH   = N_ch * C_M;
 Q_LSB  = C_TH * V_FS / 2^N_bits;
 V_REF  = alpha * V_FS / 2;
-chosen = standard_weights();
+chosen = chosen_weights();
 w      = chosen.weights;
 Q      = w * Q_LSB;                                % ideal step charges [C]
 C_k    = Q / (2 * V_REF);                          % step capacitors [F]

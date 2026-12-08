@@ -12,7 +12,7 @@
 %  THE QUESTION
 %    Every step settles 7.6 time constants inside the window of step 11.
 %    How low must the on-resistance of each step's switch be, for plain
-%    binary and for the standard list of step 12?
+%    binary and for the chosen list of step 12b?
 %
 %  THE STORY (follow the charge)
 %    1. One time constant for all. Every step settles in the same window and
@@ -60,7 +60,7 @@
 %    C_u, C_M, N_ch                                                A, A, S
 %
 %  WHAT YOU SHOULD SEE
-%    Two tables (binary, standard list): per step its capacitor, C_PN, the
+%    Two tables (binary, chosen list): per step its capacitor, C_PN, the
 %    largest R_on and the width. The first step needs the lowest R. Then
 %    "CHECK OK": the loop, stepped in time, leaves exactly e^(-7.6).
 %
@@ -86,10 +86,11 @@ fprintf('window at ss %.0f ps, %.1f tau: tau = %.1f ps; unit switch R_u = %.0f O
 
 
 %% 2) The two lists
-chosen = standard_weights();
-binary_list = [chosen.binary, chosen.tail(1:end-1)];   % binary down to the end, no redundant 1
+standard = standard_weights();
+binary_list = [standard.binary, standard.tail(1:end-1)];   % binary down to the end, no redundant 1
+chosen = chosen_weights();
 lists = {binary_list, chosen.weights};
-names = {'binary', 'standard list (step 12)'};
+names = {'binary', 'chosen list (step 12b)'};
 
 
 %% 3) R and width per step

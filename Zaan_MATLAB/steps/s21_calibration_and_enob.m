@@ -44,6 +44,8 @@
 %            DNL and missing codes are not shown at 12 bit (a 12-bit word
 %            skips codes on purpose).
 %     7 Dec  now run on the standard list of step 12.
+%     8 Dec  now run on the chosen list of step 12b; the offset is the output
+%            offset s_os = 2 LSB (A).
 %
 %  A CONTRADICTION TO FLAG
 %    The project rule says the output is 10 bits. This step rounds to 12 bit
@@ -60,7 +62,7 @@
 %    the FFT: noise dithers the rounding, so the static INL overstates its cost.
 %
 %  THE VALUES THIS STEP USES
-%    weights standard_weights.m (D); v_os 1 mV (A); v_n 45 uV (A);
+%    weights chosen_weights.m (D); output offset s_os 2 LSB (A); v_n 45 uV (A);
 %    n_set 7.6 tau (U); memory kT/C (step 03, D); memory tones (step 04, D);
 %    N_out 12 (U, for now); 10 chips, seed 8.
 %
@@ -83,11 +85,11 @@ Q_LSB  = C_TH * V_FS / 2^N_bits;
 V_REF  = alpha * V_FS / 2;
 lsb_u  = 2 * C_u * V_REF / Q_LSB;                  % LSB per unit capacitor
 sigma_unit = A_C / sqrt(C_u * 1e15);               % relative spread of one unit
-chosen = standard_weights();
+chosen = chosen_weights();
 
 
 %% 1) The errors
-% v_os and n_set come from zaan_constants (every step settles n_set tau)
+% s_os and n_set come from zaan_constants (every step settles n_set tau)
 v_n      = 45e-6;                                  % comparator noise [V rms] (step 07)   A (target)
 q_mem    = sqrt(2 * N_ch * kB * T * C_M);          % memory kT/C on the input [C rms] (step 03)
 % memory gain tones, differential cell (step 04)   D
@@ -132,7 +134,8 @@ for c = 1 : numel(cases)
     chip.q_pre       = 2 * sqrt(kB * T * w * Q_LSB / (2*V_REF));   % CDAC kT/C per step [C]
     chip.q_mem       = q_mem;
     chip.v_n         = v_n;
-    chip.v_os        = v_os;
+    chip.output_offset = s_os;                     % [LSB]
+    chip.Q_LSB       = Q_LSB;
     chip.settle_left = exp(-n_set);
     chip.errors_on   = (c > 1);                    % case 1 is the ideal check
 

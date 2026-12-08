@@ -114,9 +114,14 @@ w_design = [200 160 80 40 16 16 8 4 2 1 1];   % old list of 23 Nov, workbench on
 %  ------------------------------------------------------------------------
 % Before 7 Dec some steps had their own value (offset 0.15 mV in one step,
 % 1 mV in another). Now every step uses the values below.
-v_os     = 1e-3;     % comparator offset left after its calibration [V]          A
-% 1 mV is a placeholder: the offset calibration (Chen 2018, decided 23 Nov)
-% leaves some offset; how much is not known until the comparator exists.
+s_os     = 2;        % output offset left after calibration [LSB]                A (8 Dec)
+s_os_raw = 6;        % output offset without calibration [LSB]                   S (Chen 2018 p. 123)
+% The offset is written as OUTPUT offset s in LSB (8 Dec): that is what papers
+% measure. Chen 2018 (p. 123, one subarray, his comparator): about 6 LSB
+% before his background calibration, -1 LSB after. s_os = 2 LSB is twice his
+% calibrated value (A). In the model: the comparator offset voltage is
+% v_os = s Q_LSB / C_end (C_end: the node at the last decision).
+v_os     = 1e-3;     % the old way, as a voltage [V]: only the parked files use it  A
 d_margin = 0.2;      % margin every decision with tolerance keeps free [LSB]     A (23 Nov)
 g_margin = 0.02;     % gain margin: the steps reach 2 % beyond full scale        A (23 Nov)
 last_err = 0.1;      % settling error allowed at decisions without tolerance [LSB]  A

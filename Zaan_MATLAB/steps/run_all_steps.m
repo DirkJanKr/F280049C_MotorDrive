@@ -27,6 +27,7 @@ function run_all_steps(first, last)
 %     10  which errors every decision must absorb
 %     11  how many decisions fit in 25 ns
 %     12  the weights (standard list)
+%     12b the weights for the errors we do not know yet (the chosen list)
 %     13  proof 1: rule met, every chip right
 %     14  proof 2: rule broken, chips fail as predicted
 %     15  proof 3: the errors must be added
@@ -44,6 +45,7 @@ steps = {'s01_specification_in_charge', 's02_one_ideal_conversion', 's03_memory_
          's04_memory_cell_gain_tones', 's05_memory_cell_extra_charge', 's06_charge_balance', ...
          's07_noise_budget', 's08_binary_cdac_mismatch', 's09_redundancy_tolerance', ...
          's10_errors_per_decision', 's11_decisions_that_fit', 's12_weights', ...
+         's12b_weights_for_uncertain_errors', ...
          's13_proof_rule_met', 's14_proof_rule_broken', 's15_proof_errors_add_up', ...
          's16_switch_per_step', 's17_redundancy_left', 's18_comparator_offset', ...
          's19_plate_parasitics', 's20_noise_sources', 's21_calibration_and_enob'};
@@ -52,7 +54,12 @@ if nargin < 1
     first = 1;
 end
 if nargin < 2
-    last = numel(steps);
+    last = 21;
+end
+% The step number is in the name (s12b is step 12 too).
+number = zeros(1, numel(steps));
+for i = 1 : numel(steps)
+    number(i) = str2double(steps{i}(2:3));
 end
 
 diary off;
@@ -60,7 +67,7 @@ if exist('local_run.txt', 'file')
     delete('local_run.txt');
 end
 diary('local_run.txt');
-for i = first : last
+for i = find(number >= first & number <= last)
     fprintf('\n=============== %s ===============\n', steps{i});
     run_one(steps{i});
 end

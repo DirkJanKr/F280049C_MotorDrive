@@ -8,6 +8,8 @@ Run everything with `run_all_steps` in `steps` (or `run_all_steps(12)` from step
 
 Renamed 8 Dec into story order; the old name is in every header and in the table at the end. Numbers are unchanged: the new flow was run with the local values and with the public stand-ins and compared number by number with the old one. With the public stand-ins, steps 10 to 21 now use the standard list instead of the old 23 Nov list, so their public numbers differ.
 
+8 Dec, later: step 12b added. Steps 10 to 21 now use its list (`chosen_weights.m`), and the comparator offset is written as the output offset s in LSB (`s_os` in the constants). The range check of steps 12 and 18 now counts the whole shift s.
+
 ## The story
 
 | Step | Question | Gives | Status |
@@ -26,14 +28,15 @@ Renamed 8 Dec into story order; the old name is in every header and in the table
 | 09 | How large a mistake can redundancy repair? | the tolerance t_k, proven | done |
 | 10 | Which fixed errors must each decision absorb? | need = mismatch + offset + settling | done |
 | 11 | How many decisions fit in 25 ns at ss? | N_dec, settling window | done 7 Dec: 12 (local). Section 5: your approach of 8 Dec (round fixed by the frame), information only |
-| 12 | The weights: binary plus two redundant steps, every step 7.6 tau | the weight list (`standard_weights.m`) | done 7 Dec: no search (owner); Guo 2024 p. 2607 |
+| 12 | The weights: binary plus two redundant steps, every step 7.6 tau | the standard list (`standard_weights.m`), the reference for 12b | done 7 Dec: no search (owner); Guo 2024 p. 2607. 8 Dec: range check counts the whole offset s |
+| 12b | The weights for the errors we do not know yet: which list copes with the largest comparator offset? | the chosen list (`chosen_weights.m`) | done 8 Dec: owner chose the search list; offset as output offset s, Chen 2018 p. 123 |
 | 13 | Proof 1: rule met, does every chip convert right? | proof | done |
 | 14 | Proof 2: rule broken, do chips fail as predicted? | proof | done |
 | 15 | Proof 3: must the errors be added? | proof | done: root-sum-square lets chips fail |
 | **D. The circuit behind the weights** | | | |
 | 16 | The switch of every step at 7.6 tau | R on max and width per step | done; not yet: read switches, earlier switches, parasitics, body effect (8 Dec note) |
 | 17 | The redundancy left, and one shorter wait for all | leftover, shortest common wait | done; spending it is the owner's choice |
-| 18 | Comparator offset: how much may it have? | offset limit | binary done (0.98 mV, Rabuske eq. 4.60). For the list the limit checks the tolerances only, not the range: to fix |
+| 18 | Comparator offset: how much may it have? | offset limit | done: binary 0.98 mV (Rabuske eq. 4.60); for both lists the limit includes the range (8 Dec) |
 | 19 | Plate parasitics (Rabuske 4.5) | parasitic limits | done: gain, not linearity. V_CM 0.6 V here against 0.9 V in the switch note: flag |
 | **E. Everything together** | | | |
 | 20 | The noise sources of step 07, simulated | noise per source | done: every source within 10 % of its formula |
@@ -49,8 +52,12 @@ Parked (not in `run_all_steps`): `parked/p1_wait_per_step.m` (a wait per step, 2
 | `ideal_setup.m`, `one_conversion.m` | one conversion; errors are switched on one at a time in the setup |
 | `halving_tail.m` | the steps below one unit capacitor (charge halving) |
 | `tolerance_per_decision.m` | t_k = later steps + last step - own step |
-| `errors_per_decision.m` | tolerance, mismatch, offset, settling and need per decision |
-| `standard_weights.m` | the weight list of step 12; every later step calls it |
+| `design_values.m` | the values the weight helpers need, in one struct |
+| `errors_per_decision.m` | tolerance, mismatch, offset, settling and need per decision; reach and the reach needed |
+| `list_carries.m` | does a list cope with an output offset (every decision, the last decisions, the range)? |
+| `largest_output_offset.m` | the largest output offset a list copes with, and what limits it |
+| `standard_weights.m` | the standard list of step 12 (steps 12b, 16 and 18 compare with it) |
+| `chosen_weights.m` | the list of step 12b, by search; every later step calls it |
 | `random_chips_on_a_ramp.m` | Monte Carlo: many chips convert a slow ramp, read with their own weights |
 | `convert_with_errors.m`, `read_with_lut.m` | step 21: a conversion with all errors on, and the read through the LUT |
 
@@ -80,7 +87,8 @@ The old helpers (`cs_sar.m`, `fixed_errors.m`, `chip_errors.m`, `step_waits.m`, 
 ## Still open in the model (no NDA values here)
 
 - The workbench default list is still the old 200 160 80 40 16 16 8 4 2 1 1 (backlog).
-- Step 18: add the range (gain margin) to the offset limit.
+- s_os = 2 LSB is an assumption (twice Chen's calibrated value); the real value comes from the comparator and its calibration.
+- The search of step 12b is greedy: reliable at 7.6 tau, not proven to give the best list.
 - Steps 16 and 19: V_CM 0.6 V against a node near 0.9 V; body effect on the switches (8 Dec).
 - Steps 10, 20, 21: comparator noise 50 uV (graph only) against 45 uV.
 - Step 21: N_out 12 against the 10-bit output rule; 12 or 13 decisions.

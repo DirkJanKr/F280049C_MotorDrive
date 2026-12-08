@@ -4,7 +4,7 @@ function decisions = convert_with_errors(input_charge, chip, noisy)
 % Used by step 21. It is one_conversion.m with the errors of one chip:
 %   chip.Q_real       the real step charges of this chip (mismatch)    [C]
 %   chip.C_node       the node at every decision                       [F]
-%   chip.v_os         comparator offset after calibration              [V]
+%   chip.output_offset  output offset s after calibration              [LSB]
 %   chip.v_n          comparator noise                                 [V rms]
 %   chip.q_mem        memory cell kT/C on the input (step 03)          [C rms]
 %   chip.q_pre        CDAC kT/C per step (step 20)                     [C rms]
@@ -24,7 +24,8 @@ input_noise = noisy * on * chip.q_mem * randn(size(input_charge));
 setup.step_charge     = chip.Q_real;
 setup.read_weight     = chip.Q_real;
 setup.noise_charge    = noisy * on * chip.v_n * chip.C_node;   % comparator noise as charge
-setup.offset_charge   = on * chip.v_os * chip.C_node;          % comparator offset as charge
+v_offset = chip.output_offset * chip.Q_LSB / chip.C_node(end);   % s as the comparator's voltage [V]
+setup.offset_charge   = on * v_offset * chip.C_node;           % comparator offset as charge
 setup.settle_left     = on * chip.settle_left;
 setup.precharge_noise = noisy * on * chip.q_pre;
 

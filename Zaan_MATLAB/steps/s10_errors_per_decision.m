@@ -20,8 +20,11 @@
 %      Offset: the comparator has an offset voltage v_os. As charge it is
 %        v_os C_node, and the node grows at every decision (step 06), so the
 %        offset charge differs per decision. The part every decision shares
-%        just shifts the whole output; only the difference with the last
-%        decision uses tolerance.
+%        just shifts the whole output by s = v_os C_end / Q_LSB [LSB], the
+%        output offset (Rabuske eq. 4.63). Only the difference with the last
+%        decision uses tolerance: s (C_end - C_node,k) / C_end at decision k,
+%        about half of s at decision 1. We write the offset as s, because
+%        that is what papers measure (8 Dec; step 12b).
 %      Settling: the step before has not fully arrived when the comparator
 %        looks; the missing part e^(-n tau) w(k-1) is an error at decision k.
 %    These three can push the same way, so they are ADDED:
@@ -37,11 +40,13 @@
 %     3 Dec  you: settling stays at the full 7.6 tau (the simple model).
 %     7 Dec  one offset value for all steps: 1 mV (A). Before, one step used
 %            0.15 mV (Malki 2014) and another 1 mV.
+%     8 Dec  written as output offset s_os = 2 LSB (A), twice Chen's -1 LSB
+%            after calibration (Chen 2018 p. 123). Now run on the chosen list.
 %
 %  THE VALUES THIS STEP USES
-%    weights     from standard_weights.m (step 12 builds and explains them)
+%    weights     from chosen_weights.m (step 12b builds and explains them)
 %    n_set       7.6 tau for every step                     U (3 and 7 Dec)
-%    v_os        1 mV after calibration                     A
+%    s_os        output offset after calibration, 2 LSB     A
 %    v_n         50 uV, only for the noise bars in the graph A
 %                (step 07 found 45 uV; steps 20 and 21 use 45 uV. To align.)
 %
@@ -51,7 +56,7 @@
 %
 %  WHAT THIS STEP GIVES TO THE NEXT STEPS
 %    The need of every decision; its largest value sets the redundant step
-%    in step 12.
+%    in step 12, and step 12b builds the list around it.
 %  ========================================================================
 
 clear; close all; clc;
@@ -59,7 +64,7 @@ zaan_constants;
 
 
 %% 1) Values
-chosen      = standard_weights();     % the weight list of step 12
+chosen      = chosen_weights();       % the weight list of step 12b
 w           = chosen.weights;         % [LSB]
 n_tau       = n_set;                  % time constants every step settles: 7.6
 settle_left = exp(-n_tau);            % part of a step still missing: e^(-7.6) = 1/2048
@@ -67,7 +72,7 @@ v_n         = 50e-6;                  % comparator noise [V rms], only for the g
 
 
 %% 2) Tolerance and errors per decision
-errors = errors_per_decision(w, settle_left, v_os);
+errors = errors_per_decision(w, settle_left, s_os);
 Q_LSB  = N_ch * C_M * V_FS / 2^N_bits;
 noise3 = 3 * v_n * errors.node_capacitance / Q_LSB;   % comparator noise, 3 sigma [LSB]
 n_decisions = numel(errors.tolerance);
