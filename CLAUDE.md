@@ -8,7 +8,7 @@ Project: MSc thesis of Dirk-Jan. Current state and to-do list: `WHERE_WE_ARE.md`
 - Every value has a status: S (paper and page), D (derived), A (assumption), U (owner decision). Defaults are the owner's values. Unknown stays unset.
 - Flag contradictions, do not resolve them silently; say what each option costs.
 - Text in the interface and docs: sentence case, no em or en dashes, no underscores in labels, charge in fC.
-- PDK data is under NDA. Imported data lives in `SAR_ADC_Simulator/local-data/` (git ignored) and is never committed or copied into prompts or examples.
+- The PDK and foundry numbers used in this project (matching coefficients, Monte Carlo results, Cadence timing, device sizes) are not under NDA (owner, 9 Dec): use them in chat, docs, decks and the claude.ai project. Raw imported files (model files, databook extracts) still live in `SAR_ADC_Simulator/local-data/` (git ignored).
 - Do not propose quadrature sampling at fs = 4 f0. Do not add an LPF, input driver, FPGA or TGC block to the ADC model. No dynamic receive focusing or multi-line receive. Chen 2018 and MIT values are not the owner's specification.
 - Ground truth for formulas: Rabuske 2017 (book). Then Chen 2018, Guo 2024, Malki 2014.
 - Output is 10 bits.
@@ -76,7 +76,7 @@ cockpit, levers, progress, system, balance, budget, power, why, redundancy, sar,
 
 ## Decided (owner)
 
-alpha = 1 (V REF 0.5 V); Guo reservoir reference, V REF external; C M 280 fF start value (A); no MOS CDAC; external calibration with LUT (review 18 Nov). Comparator offset: background calibration as Chen 2018 (extra comparison and charge pump), decided 23 Nov. ENOB below 9.5 accepted; the new target is not set. CDAC in MOM, memory cells in MIM (27 Nov). The MOM A C 0.0103 was a stand-in and is outdated: the foundry says the MOM model is not silicon-based and advises a baseline and a worst-case coefficient (2 Dec, values local, NDA). Redundancy and calibration stay in the CDAC (2 Dec).
+alpha = 1 (V REF 0.5 V); Guo reservoir reference, V REF external; C M not set yet: it follows from the CDAC, alpha and the LSB per unit (9 Dec; 280 fF was the start value); no MOS CDAC; external calibration with LUT (review 18 Nov). Comparator offset: background calibration as Chen 2018 (extra comparison and charge pump), decided 23 Nov. ENOB below 9.5 accepted; the new target is not set. CDAC in MOM, memory cells in MIM (27 Nov). The MOM A C 0.0103 was a stand-in and is outdated: the foundry says the MOM model is not silicon-based and advises a baseline and a worst-case coefficient (pair coefficient 0.05 and 0.15 um, 2 Dec). Design with the worst case and the measured fm4m1 data: A C 0.034 (baseline) and 0.101 (worst case) per sqrt fF, MIM 0.050 (9 Dec). Redundancy and calibration stay in the CDAC (2 Dec).
 
 ## Open decisions (owner's, not decided)
 
