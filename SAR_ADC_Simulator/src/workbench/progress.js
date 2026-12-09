@@ -97,7 +97,7 @@ export const PHASES = [
     why: 'The comparator clocks itself: its decision starts the clock path (numbers 2 and 4: AND2, NAND3, buffer and inverter, passed twice per bit) and the logic path (5: DFF and switch driver). The CDAC settles in the window 2 + 3 + 4 − 5, so settling costs no time while it fits; redundancy then only shrinks the switch, and every extra decision costs a whole bit cycle.',
     steps: [
       ['Cadence flow: circuit, symbol, testbench, ADE outputs, netlist checks', 'done', []],
-      ['Clock path simulated at typical and slow (numbers local, NDA)', 'done', [['Bit cycle', '#timing']]],
+      ['Clock path simulated at typical and slow (own Cadence, now the workbench defaults)', 'done', [['Bit cycle', '#timing']]],
       ['Matching answer: MOM model not silicon-based; redundancy and calibration stay', 'done', [['MOM matching case', '#matching']]],
       ['MATLAB steps 5, 7b and 8 with the foundry baseline and worst case', 'now', []],
       ['Blue path at gate level, one problem per session; then number 5 in Cadence', 'next', []],

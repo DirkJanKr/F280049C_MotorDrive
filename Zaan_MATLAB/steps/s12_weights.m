@@ -63,7 +63,7 @@
 %    N_dec 12                                                    D, U (step 11)
 %
 %  WHAT YOU SHOULD SEE
-%    Local: your list is in local_run.txt (NDA).
+%    Local: your list is in local_run.txt (not NDA since 9 Dec).
 %    Public (8 LSB per unit): 256 128 64 32 16 8 4 2 2 1 1, 12 decisions.
 %    CHECK OK twice: the list fits, and standard_weights.m gives the same.
 %    The largest output offset it copes with (public: about 2.7 LSB).

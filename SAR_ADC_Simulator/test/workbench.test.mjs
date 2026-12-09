@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { createValues } from '../src/workbench/values.js';
 import { design } from '../src/workbench/design.js';
 import { stepsFromList, W_DESIGN } from '../src/workbench/weights.js';
-import { legacyValues } from './legacy.mjs';
+import { legacyValues, pre9DecValues } from './legacy.mjs';
 
 const ui = { weightMode: 'generator', customWeights: '' };
 
@@ -13,8 +13,8 @@ test('values start from the beamformer: nothing from the front end', () => {
   for (const id of ['sMax', 'lnaNoise', 'afeGain', 'depth', 'focalDepths', 'feType']) assert.ok(!ids.includes(id), id);
 });
 
-test('default design: 22 cells, 12 decisions, CDAC 2.56 pF, 12.5 ns step from two clocks', () => {
-  const c = design(createValues(), ui);
+test('design at the 8 Dec defaults: 22 cells, 12 decisions, CDAC 2.56 pF, 12.5 ns step from two clocks', () => {
+  const c = design(pre9DecValues(), ui);
   assert.equal(c.need.m, 22);
   assert.equal(c.d.decisions, 12);
   assert.ok(Math.abs(c.d.cdac - 2.555e-12) < 1e-18);
@@ -22,7 +22,7 @@ test('default design: 22 cells, 12 decisions, CDAC 2.56 pF, 12.5 ns step from tw
 });
 
 test('charge halving against small capacitors: same weights, different capacitors', () => {
-  const v = createValues();
+  const v = pre9DecValues();
   const a = design(v, ui);
   v.find((x) => x.id === 'halvingOn').value = 'small capacitors';
   const b = design(v, ui);
@@ -65,8 +65,8 @@ test('beamformer gain: switching it off makes the cell kT/C charge √N larger',
   assert.ok(Math.abs(off / on - 4) < 1e-9);
 });
 
-const withCap = (cap) => { const v = createValues(); v.find((x) => x.id === 'capCdac').value = cap; return v; };
-const standIn = () => { const v = createValues(); v.find((x) => x.id === 'momCase').value = 'stand-in (27 Nov, outdated)'; return v; }; // the 27 Nov tests check the stand-in on purpose
+const withCap = (cap) => { const v = pre9DecValues(); v.find((x) => x.id === 'capCdac').value = cap; return v; };
+const standIn = () => { const v = pre9DecValues(); v.find((x) => x.id === 'momCase').value = 'stand-in (27 Nov, outdated)'; return v; }; // the 27 Nov tests check the stand-in on purpose
 
 test('MOM CDAC (27 Nov): binary passes decision 1 on matching, but not every decision', () => {
   const bin = design(standIn(), { weightMode: 'custom', customWeights: '256, 128, 64, 32, 16, 8, 4, 2, 1' });
@@ -138,17 +138,18 @@ test('Item 1, charge balance (Chen eq. 3, Rabuske alpha): algebra, Chen numbers,
   assert.ok(Math.abs(chen.vref - 0.1596) < 1e-4, 'V REF 159.6 mV, paper: approximately 160 mV');
   assert.ok(Math.abs(chen.cdac - 1.5e-12) < 1e-18);
   assert.ok(Math.abs(9 * 0.8 * 133e-15 - 4 * chen.vref * chen.cdac) < 1e-24, 'eq. 3 holds');
-  // defaults (review 18 Nov, MATLAB zaan_constants): C M 280 fF and alpha 1 give V REF 0.5 V, C u 35 fF, Q LSB 4.375 fC
+  // defaults (9 Dec, MATLAB zaan_constants): C M 270.4 fF (working value), alpha 1 and 4 LSB per unit give V REF 0.5 V,
+  // C u = 4 C M / 64 = 16.9 fF (the fm4m1 cell), Q LSB = 16 x 270.4 fF x 1 V / 1024 = 4.225 fC
   const c = design(createValues(), ui);
   assert.ok(Math.abs(c.P.vref - 0.5) < 1e-12);
-  assert.ok(Math.abs(c.P.cu - 35e-15) < 1e-21);
-  assert.ok(Math.abs(c.d.cm - 280e-15) < 1e-21, 'the model returns the C M that was put in');
-  assert.ok(Math.abs(c.d.qLsb - 4.375e-15) < 1e-21);
-  assert.ok(Math.abs(c.d.qFs - 16 * 280e-15 * 1) < 1e-21, 'Q FS = N C M V in,max, as Q+ - Q-');
+  assert.ok(Math.abs(c.P.cu - 16.9e-15) < 1e-21);
+  assert.ok(Math.abs(c.d.cm - 270.4e-15) < 1e-21, 'the model returns the C M that was put in');
+  assert.ok(Math.abs(c.d.qLsb - 4.225e-15) < 1e-21);
+  assert.ok(Math.abs(c.d.qFs - 16 * 270.4e-15 * 1) < 1e-21, 'Q FS = N C M V in,max, as Q+ - Q-');
 });
 
 test('Item 1: eq. 3 in the charge model. A binary array spans 2^B - 2 LSB; redundant weights span 2 sum(w)', () => {
-  const c = design(createValues(), ui);
+  const c = design(pre9DecValues(), ui);
   const { P, d, dBin } = c;
   assert.equal(dBin.units, 67, 'binary array: 67 physical units, as in Chen 2018');
   assert.ok(Math.abs(4 * P.vref * dBin.cdacEff - d.qFs * (1024 - 2) / 1024) < 1e-21);

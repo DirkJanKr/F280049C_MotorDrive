@@ -251,7 +251,7 @@ test('the supply voltage is a value and moves the power estimate', () => {
 });
 
 test('the PDK minimum capacitor is a value and moves the smallest-capacitor check', () => {
-  assert.equal(run().P.cuMin, 35e-15);
+  assert.equal(run().P.cuMin, 16.9e-15);
   assert.equal(run({ cuMin: 50 }).checks.find((c) => c.id === 'small').state, 'warn');
 });
 

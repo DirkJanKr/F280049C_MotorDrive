@@ -5,8 +5,8 @@ function run_all_steps(first, last)
 %   run_all_steps(12)       step 12 to the end
 %   run_all_steps(12, 15)   steps 12 to 15
 %
-% The printout goes to local_run.txt (git-ignored: with your local values
-% it holds NDA-derived numbers). Figures are closed by every step.
+% The printout goes to local_run.txt (git-ignored; since 9 Dec the values
+% are in zaan_constants.m and not NDA). Figures are closed by every step.
 % Each step runs inside its own little function (run_one below), so the
 % "clear" at the top of a step cannot wipe out this loop. If a step stops
 % with an error, the message is printed and the next steps still run.

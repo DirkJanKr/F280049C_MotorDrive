@@ -75,7 +75,7 @@
 %    100 chips, random seed 11                                     choice
 %
 %  WHAT YOU SHOULD SEE
-%    Local: the list and its numbers are in local_run.txt (NDA).
+%    Local: the list and its numbers are in local_run.txt (not NDA since 9 Dec).
 %    Public: 168 160 96 48 24 16 8 4 2 1 1, buffer about 13 LSB (6.2 mV)
 %    against 2.7 LSB (1.3 mV) for the standard list; 1.5 % more CDAC
 %    capacitance (whole unit capacitors). The table shows which decision limits the offset and the

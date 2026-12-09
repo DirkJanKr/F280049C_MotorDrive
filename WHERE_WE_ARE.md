@@ -1,7 +1,16 @@
-# Where we are (updated 8 Dec 2026)
+# Where we are (updated 9 Dec 2026)
 
 One page. Tick a box when done. If you get lost: come back here.
 The same list with links to every page and script: workbench page Progress (first page, `#progress`).
+
+## New (9 Dec): numbers not NDA; MATLAB and workbench on the same values
+
+- Owner, 9 Dec: the foundry coefficients, Monte Carlo results, MOM cells and own Cadence delays are not under NDA. They moved from `zaan_local.m` into `Zaan_MATLAB/steps/zaan_constants.m`; `zaan_local.m` is now for local experiments only. `run_all_steps` gives the same printout as before (only the w_design line changed).
+- MOM matching: the measured fm4m1 data are the values to use (owner): A C 0.1011 (worst case, design value) and 0.0337 (baseline) per sqrt fF.
+- C M is not set (owner): it follows from the new CDAC, alpha and the LSB per unit. 270.4 fF stays as the working value (4 LSB per unit).
+- Workbench defaults now equal the MATLAB: C M 270.4 fF, C u 16.9 fF (fm4m1), 4 LSB per unit, MOM worst case (density 0.454 x MIM from the fm4m1 area), 7.6 tau, the 12b list 208 156 80 40 20 8 8 4 2 1 1, comparator Li 2024, clock and logic paths from own Cadence, slow factor 1.44. Timing page: 12 decisions fit at slow. Tests that check numbers at the old defaults pin them (`test/legacy.mjs`, PRE_9_DEC); coupling baseline regenerated.
+- Supervision: Yannick is the official supervisor; Frowin the daily technical supervisor.
+- Merged project state for the claude.ai project: scratchpad `Zaan_master_state_9_Dec_2026.md` (not in the repository).
 
 ## New (8 Dec): review storyline, C M from the CDAC, transducer spread
 

@@ -49,6 +49,7 @@ export function outputs(ctx) {
     'tolNeed first offset': ctx.tolNeed[0].offset,
     'tolNeed first offsetRaw': ctx.tolNeed[0].offsetRaw,
     'tolNeed first noise': ctx.tolNeed[0].noise,
+    'tolNeed second settling': ctx.tolNeed[1].settling,
     'delays last': ctx.delays.tau[ctx.delays.tau.length - 1],
     'sim.sCal': ctx.sim.sCal.enob ?? ctx.sim.sCal,
     'timing budget perCycle': timingMain(ctx).perCycle,

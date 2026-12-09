@@ -61,7 +61,7 @@ export const page = {
       ${card('tbTable', 'MATLAB 7b: weights for every settling target (settling counted in series, the older view)', '', 'wide')}
       ${explain('How to read this page', [
         'Read the cards in order: one bit cycle (1), how many fit (2), how the CDAC settles inside it (3), what redundancy changes (4), the switch it needs (5). Every number follows from numbers 1 to 5 in the side panel.',
-        'Numbers 1 to 5 start at Wang 2026 post-layout (Table 3.3 and 3.4, p. 31 to 32); her loop is the loop of Chen 2018. Put your own Cadence values in the side panel: they stay in your browser and are not written to the repository (NDA).',
+        'Numbers 1 and 3 (comparator) start at Li 2024 post-layout (Tables 3.2 and 3.3, pp. 31 to 32), the comparator of Chen 2018; numbers 2, 4 and 5 are your own Cadence runs with standard cells at typical (3 Dec). The slow factor 1.44 is your ss 85 °C against tt. Earlier defaults: Wang 2026 post-layout (Tables 3.3 and 3.4).',
         'Not known yet: the comparator (numbers 1 and 3 are still the numbers of Wang), the switch resistance per width (R on × W, one switch at the node common mode), and the common mode of the summing nodes.',
       ])}`;
   },
