@@ -15,7 +15,7 @@ import { buildSteps } from '../zaan/model/steps.js';
 import { createRng } from '../model/rng.js';
 import { stepsFor } from './weights.js';
 
-// The PDK gives the pair mismatch as 0.0499 µm / √(W L). pairSigma is that figure for a 35 fF capacitor at
+// The foundry gives the MIM pair mismatch as 0.05 µm / √(W L) (silicon based, 9 Dec). pairSigma is that figure for a 35 fF capacitor at
 // 2 fF/µm² (source of pairSigma in values.js), so these two numbers belong to the figure, not to the design.
 const PAIR_AT = { cFf: 35, density: 2e-3 };
 
@@ -48,13 +48,13 @@ export function modelParams(values) {
   const bal = chargeBalance({ channels: g('channels'), fullScale: g('fullScale'), bits: g('bits'), cm: g('cm'), alpha: g('alpha'), lsbPerUnit: g('lsbPerUnit') });
   return {
     cmIn: g('cm'), alphaIn: g('alpha'), cdacBalance: bal.cdac, cpar: g('cpar') || 0, slotCal: g('slotCal') !== 'not calibrated',
-    fs: g('fs'), f0: g('f0'), fbw: g('fbw'), fullScale: g('fullScale'), bits: g('bits'), outBits: Math.max(g('bits'), g('outBits') ?? g('bits')), calMethod: g('calMethod'), enobAim: g('enobAim'), rawDecisions: g('rawDecisions'),
+    fs: g('fs'), f0: g('f0'), fbw: g('fbw'), fullScale: g('fullScale'), bits: g('bits'), outBits: g('outWord') === '10-bit word' ? 10 : 12, calMethod: g('calMethod'), enobAim: g('enobAim'), rawDecisions: g('rawDecisions'),
     channels: g('channels'), pitch: g('pitch'), steer: g('steer'), focus: g('rxFocus') ?? Infinity, delayStep: g('delayStep'), c: g('c'), memCells: g('memCells'),
     vref: bal.vref, cu: bal.cu, density: g('density'), aC: g('capCdac') === 'MOM' ? momCoefficient(g('momCase'), g('aMom'), pair, g('density') * g('momDensity')) : mismatchCoefficient(pair, g('density')), aCMem: g('capMem') === 'MOM' ? momCoefficient(g('momCase'), g('aMom'), pair, g('density') * g('momDensity')) : mismatchCoefficient(pair, g('density')), densityCdac: g('density') * (g('capCdac') === 'MOM' ? g('momDensity') : 1), densityMem: g('density') * (g('capMem') === 'MOM' ? g('momDensity') : 1), routing: g('routing'), cuMin: g('cuMin'),
     radix: g('radix'), topUnits: g('topUnits'), lsbPerUnit: g('lsbPerUnit'), halvings: g('halvings'), halvingOn: g('halvingOn'),
     vos: g('vos'), vosCal: g('vosCal'), compNoise: g('compNoise'), nTau: g('nTau'), minWait: g('minWait') ?? 0, lastSettle: g('lastSettle') ?? 0.1, gainMargin: g('gainMargin') ?? 0, decMargin: g('decMargin') ?? 0, cellQ: g('cellQ') ?? 0, tComp: g('tComp'), tauReg: g('tauReg'), kick: g('kick'), vinCm: g('vinCm'), calRange: g('calRange'), ibias: g('ibias'), gmId: g('gmId'), cload: g('cload'), vfinal: g('vfinal'),
     iqTaps: g('iqTaps'), iqDecim: g('iqDecim'), iqCut: g('iqCut'), iqTest: g('iqTest'), ron: g('ron'), swMode: g('swSize') === 'one pair per unit capacitor' ? 'unit' : 'same', tSample: g('tSample'), tauDac: g('tauDac'), tLogic: g('tLogic'), temperature: g('temperature'), jitter: g('jitter'), chips: g('chips'), seed: g('seed'),
-    tIntShare: g('tIntShare'), rsvRatio: g('rsvRatio'), vdd: g('vdd'), chipW: g('chipW'), chipH: g('chipH'),
+    tIntShare: g('tIntShare'), tChg: g('tChg'), rsvRatio: g('rsvRatio'), vdd: g('vdd'), chipW: g('chipW'), chipH: g('chipH'),
     momCase: g('momCase'), t1Dec: g('t1Dec'), t2Down: g('t2Down'), t3Reset: g('t3Reset'), t4Up: g('t4Up'), t5Blue: g('t5Blue'), tOver: g('tOver'), kSlow: g('kSlow'), ronW: g('ronW'), offsetCmp: g('offsetSlot') !== 'during transmit only',
   };
 }
@@ -110,7 +110,7 @@ export function design(values, ui) {
   const resKey = JSON.stringify([key, P.outBits, P.calMethod, ui.lmsMu || 7]);
   const res = memo(resKey, () => residualParts(d, P, { chips: RES_CHIPS, seed: P.seed, muExp: ui.lmsMu || 7 }));
   const method = { ideal: 'measured externally (ideal)', ls: 'on-chip least squares', lms: 'on-chip LMS' }[res.method];
-  const budget = chargeBudget(P, d, { arrayGain: ui.arrayGain !== false, res, split: ui.splitRes !== false, method, allocation: ui.alloc || {} });
+  const budget = chargeBudget(P, d, { arrayGain: ui.arrayGain !== false, res, split: ui.splitRes !== false, method });
   const enob = { enob: budget.enob, sndr: budget.sndr };
   const sigmaU = P.aC / 100 / Math.sqrt(P.cu / 1e-15);
   const tolNeed = toleranceNeeds(P, d, sigmaU);

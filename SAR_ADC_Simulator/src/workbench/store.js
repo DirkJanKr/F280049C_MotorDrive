@@ -36,7 +36,7 @@ export function changed(reason = 'values') {
 
 export function setValue(id, raw) {
   const v = store.values.find((x) => x.id === id);
-  if (!v) return;
+  if (!v || v.locked) return;
   if (v.kind === 'num') {
     if (raw === '' || raw === null) v.value = null;
     else if (Number.isFinite(Number(raw))) v.value = Number(raw);
@@ -73,7 +73,7 @@ export function load() {
     if (s) {
       for (const sv of s.values || []) {
         const v = store.values.find((x) => x.id === sv.id);
-        if (v) Object.assign(v, { value: sv.value, source: sv.source ?? v.source, status: sv.status ?? v.status });
+        if (v && !v.locked) Object.assign(v, { value: sv.value, source: sv.source ?? v.source, status: sv.status ?? v.status });
       }
       Object.assign(store.ui, s.ui || {});
     }
@@ -114,7 +114,7 @@ function applySnapshot(ver) {
   store.values = createValues();
   for (const sv of ver.values) {
     const v = store.values.find((x) => x.id === sv.id);
-    if (v) Object.assign(v, sv);
+    if (v && !v.locked) Object.assign(v, sv);
   }
   Object.assign(store.ui, ver.ui || {});
   changed('values');

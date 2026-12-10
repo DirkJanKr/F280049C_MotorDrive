@@ -49,7 +49,7 @@ export const page = {
     fill('mmro', readouts([
       ['σ of one unit capacitor', `${num(ctx.sigmaU * 100, 3)} %`, `at Cu = ${eng(P.cu, 'F')}`, '', 'sigmau'],
       ['Binary matching would need', eng(ctx.binCu, 'F'), 'unit capacitor for 3σ DNL < 0.5 LSB'],
-      ['ENOB, this chip', `${num(sim.sRaw.enob, 2)} → ${num(sim.sCal.enob, 2)}`, 'design → calibrated', sim.sCal.enob >= P.enobAim ? 'ok' : 'bad'],
+      ['ENOB, this chip', `${num(sim.sRaw.enob, 2)} → ${num(sim.sCal.enob, 2)}`, 'design → calibrated', P.enobAim == null ? '' : sim.sCal.enob >= P.enobAim ? 'ok' : 'bad'],
       ['Peak DNL, this chip', `${num(sim.linRaw.peakDnl, 2)} → ${num(sim.linCal.peakDnl, 2)}`, 'LSB'],
       ['Capacitor area', `${num(ctx.areaTotal * 1e6, 3)} mm²`, `${num((ctx.areaTotal / ctx.chipArea) * 100, 2)} % of the chip`, '', 'area'],
     ]));
@@ -117,7 +117,7 @@ function runMc(store, btn) {
         mc.result = summarise(rows);
         drawMc(P);
       }
-    } else if (yieldPts.length < cus.length) {
+    } else if (P.enobAim != null && yieldPts.length < cus.length) {
       const cu = cus[yieldPts.length];
       const Pc = { ...P, cu };
       const dc = designCdac(Pc, P.memCells, ctx.steps);
@@ -141,8 +141,9 @@ function drawMc(P) {
   const h = document.getElementById('mcHist');
   if (!h || !mc.result) return;
   const r = mc.result;
-  const lo = Math.min(r.enobRaw.min, r.enobCal.min, P.enobAim) - 0.05;
-  const hi = Math.max(r.enobRaw.max, r.enobCal.max, P.enobAim) + 0.05;
+  const aim = P.enobAim == null ? [] : [P.enobAim];
+  const lo = Math.min(r.enobRaw.min, r.enobCal.min, ...aim) - 0.05;
+  const hi = Math.max(r.enobRaw.max, r.enobCal.max, ...aim) + 0.05;
   const nb = 30;
   const hist = (vals) => {
     const c = new Array(nb).fill(0);
@@ -152,11 +153,11 @@ function drawMc(P) {
   const a = hist(r.enobRaw.values);
   const b = hist(r.enobCal.values);
   const w = h.clientWidth - 4;
-  h.innerHTML = plot({ height: 250, x: { min: lo, max: hi, label: 'ENOB [bit]' }, y: { min: 0, max: Math.max(...a.map((p) => p[1]), ...b.map((p) => p[1])) * 1.15, label: 'chips' }, series: [{ points: a, color: COL.muted, step: true, width: 1.6, label: 'design weights' }, { points: b, color: COL.an, step: true, width: 2.2, label: 'calibrated' }], vlines: [{ x: P.enobAim, color: COL.ref, label: 'aim' }], legend: true }, w);
+  h.innerHTML = plot({ height: 250, x: { min: lo, max: hi, label: 'ENOB [bit]' }, y: { min: 0, max: Math.max(...a.map((p) => p[1]), ...b.map((p) => p[1])) * 1.15, label: 'chips' }, series: [{ points: a, color: COL.muted, step: true, width: 1.6, label: 'design weights' }, { points: b, color: COL.an, step: true, width: 2.2, label: 'calibrated' }], vlines: aim.map((x) => ({ x, color: COL.ref, label: 'target' })), legend: true }, w);
   const y = document.getElementById('mcYield');
-  if (y && mc.yieldCu) y.innerHTML = plot({ height: 250, x: { min: 0, max: 160, label: 'Cu [fF]' }, y: { min: 0, max: 105, label: 'chips at or above the aim [%]' }, series: [{ points: mc.yieldCu, color: COL.an, width: 2.2 }, { points: mc.yieldCu, color: COL.an, mode: 'dots', r: 4.5 }], vlines: [{ x: 35, color: COL.ref, label: 'PDK min' }] }, y.clientWidth - 4);
-  const yieldNow = (r.enobCal.values.filter((x) => x >= P.enobAim).length / r.n) * 100;
-  document.getElementById('mcCap').textContent = `${r.n} chips: mean ENOB ${num(r.enobRaw.mean, 2)} → ${num(r.enobCal.mean, 2)} bit, worst after calibration ${num(r.enobCal.min, 2)}; ${num(yieldNow, 0)} % reach the aim of ${num(P.enobAim, 1)}. Right: the same with 30 chips per unit capacitor value.`;
+  if (y && mc.yieldCu) y.innerHTML = plot({ height: 250, x: { min: 0, max: 160, label: 'Cu [fF]' }, y: { min: 0, max: 105, label: 'chips at or above the target [%]' }, series: [{ points: mc.yieldCu, color: COL.an, width: 2.2 }, { points: mc.yieldCu, color: COL.an, mode: 'dots', r: 4.5 }], vlines: [{ x: 35, color: COL.ref, label: 'PDK min' }] }, y.clientWidth - 4);
+  const yieldNow = P.enobAim == null ? null : (r.enobCal.values.filter((x) => x >= P.enobAim).length / r.n) * 100;
+  document.getElementById('mcCap').textContent = `${r.n} chips: mean ENOB ${num(r.enobRaw.mean, 2)} → ${num(r.enobCal.mean, 2)} bit, worst after calibration ${num(r.enobCal.min, 2)}; ${yieldNow == null ? 'no ENOB target is set, so no yield; type a target on the Values page to see it' : `${num(yieldNow, 0)} % reach the target of ${num(P.enobAim, 1)}. Right: the same with 30 chips per unit capacitor value`}.`;
 }
 
 const W = { key: '', alt: null };

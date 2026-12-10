@@ -82,7 +82,7 @@ export const page = {
   title: 'Levels and rounding',
   side(store) {
     const used = new Set();
-    return group('Mismatch', knobs(store.values, ['pairSigma', 'cm', 'seed'], used)) + group('Output', knobs(store.values, ['outBits', 'halvings'], used));
+    return group('Mismatch', knobs(store.values, ['pairSigma', 'cm', 'seed'], used)) + group('Output', knobs(store.values, ['outWord', 'halvings'], used));
   },
   main(store) {
     return `<div id="lvro"></div>

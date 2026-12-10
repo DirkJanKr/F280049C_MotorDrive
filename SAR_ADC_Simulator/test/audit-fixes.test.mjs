@@ -64,10 +64,11 @@ test('C3: matching follows the density; defaults unchanged', () => {
   assert.ok(close(b.sigmaU, Math.SQRT2 * a.sigmaU), 'twice the density: half the area, sqrt 2 more mismatch');
 });
 
-test('T int share of the period moves the T int jitter line', () => {
+test('T CHG (Guo 2024 reservoir refill) moves the T CHG jitter line; the Chen T int share does not', () => {
   const a = run();
-  assert.equal(a.P.tIntShare, 0.75);
-  assert.ok(close(line(run({ tIntShare: 0.5 }), 'tint').sigma, 1.5 * line(a, 'tint').sigma));
+  assert.ok(close(a.P.tChg, 12.5e-9));
+  assert.ok(close(line(run({ tChg: 6.25 }), 'tchg').sigma, 2 * line(a, 'tchg').sigma));
+  assert.ok(close(line(run({ tIntShare: 0.5 }), 'tchg').sigma, line(a, 'tchg').sigma));
 });
 
 test('supply voltage moves the power estimate; 1.8 V gives the old number', () => {

@@ -40,6 +40,8 @@ function nudge(v) {
 
 // Values that change nothing in the context because only one page reads them; checked by grep in the audit.
 const PAGE_ONLY = {
+  tIntShare: 'Chen page (Chen 2018 T int; Zaan uses T CHG)',
+  enobAim: 'Mismatch, Comparator and Levers pages (only when a target is typed in; none is set, 18 Nov)',
   offsetSlot: 'Timing and Levers pages (bit cycle)', t1Dec: 'Timing page (bit cycle)', t2Down: 'Timing page (bit cycle)', t3Reset: 'Timing page (bit cycle)', t4Up: 'Timing page (bit cycle)', t5Blue: 'Timing page (bit cycle)', tOver: 'Timing page (bit cycle)', kSlow: 'Timing page (bit cycle)', ronW: 'Timing page (switch width)', aMom: 'Matching page (stand-in case)',
   minWait: 'Timing page (wait per step)', lastSettle: 'Timing page (wait per step)', radix: 'Weights page generator', topUnits: 'Weights page generator', halvings: 'Weights page generator', tComp: 'Comparator page', tauReg: 'Comparator page', kick: 'Comparator page', vinCm: 'Comparator page', calRange: 'Comparator page', iqTaps: 'IQ page', iqDecim: 'IQ page and System page', iqCut: 'IQ page', iqTest: 'IQ page', chips: 'Monte Carlo page',
 };
@@ -64,7 +66,7 @@ test('every value changes something in the context, or is read by one named page
 
 test('every value reaches the model parameters P', () => {
   const P = run().P;
-  const alias = { cm: 'cmIn', alpha: 'alphaIn', rxFocus: 'focus', swSize: 'swMode', pairSigma: 'aC', capCdac: 'aC', aMom: 'aC', capMem: 'aCMem', momDensity: 'densityCdac', offsetSlot: 'offsetCmp' };
+  const alias = { cm: 'cmIn', alpha: 'alphaIn', rxFocus: 'focus', swSize: 'swMode', pairSigma: 'aC', capCdac: 'aC', aMom: 'aC', capMem: 'aCMem', momDensity: 'densityCdac', offsetSlot: 'offsetCmp', outWord: 'outBits' };
   for (const v of createValues()) assert.ok((alias[v.id] || v.id) in P, `${v.id} is not in P`);
 });
 
@@ -120,14 +122,14 @@ test('bits move Q LSB, C u and the binary reference array', () => {
   assert.ok(close(b.d.qFs, a.d.qFs), 'Q FS does not depend on the bits');
 });
 
-test('the sample rate moves the period, the timing budget, the cells needed, the T int jitter and the power', () => {
+test('the sample rate moves the period, the timing budget, the cells needed and the power; the T CHG jitter stays', () => {
   const a = run();
   const b = run({ fs: 20 });
   assert.ok(close(b.tw, 2 * a.tw));
   assert.ok(timingMain(b).perCycle > timingMain(a).perCycle);
   assert.ok(timingMain(b, 500).perCycle > timingMain(a, 500).perCycle);
   assert.ok(b.need.m < a.need.m);
-  assert.ok(close(line(b, 'tint').sigma, line(a, 'tint').sigma / 2), 'T int is a fixed share of the period');
+  assert.ok(close(line(b, 'tchg').sigma, line(a, 'tchg').sigma), 'T CHG is a fixed time, not a share of the period');
   assert.ok(close(line(b, 'jit').sigma, line(a, 'jit').sigma), 'sampling jitter depends on the signal, not on fs');
   assert.ok(powerOf(b) < powerOf(a));
   assert.ok(b.timing.late <= a.timing.late);
@@ -135,7 +137,7 @@ test('the sample rate moves the period, the timing budget, the cells needed, the
 
 test('pair mismatch moves every matching result', () => {
   const a = run({ slotCal: 'not calibrated', capCdac: 'MIM' }); // the pair figure is the MIM figure
-  const b = run({ slotCal: 'not calibrated', capCdac: 'MIM', pairSigma: 2.386 });
+  const b = run({ slotCal: 'not calibrated', capCdac: 'MIM', pairSigma: 2 * 1.1952 }); // twice the fixed foundry figure
   assert.ok(close(b.P.aC, 2 * a.P.aC));
   assert.ok(close(b.sigmaU, 2 * a.sigmaU));
   assert.ok(close(b.binCu, 4 * a.binCu));
@@ -158,7 +160,7 @@ test('the simulated chip follows C par and the output bits even after another de
   // a second copy of design.js has its own cache, so it computes from nothing
   const fresh = (await import('../src/workbench/design.js?fresh')).design;
   run();
-  for (const ch of [{ cpar: 2000 }, { outBits: 12 }]) {
+  for (const ch of [{ cpar: 2000 }, { outWord: '10-bit word' }]) {
     const warm = run(ch);
     const cold = fresh(valuesWith(ch), ui);
     assert.equal(warm.sim.sCal.enob, cold.sim.sCal.enob, JSON.stringify(ch));
@@ -189,8 +191,8 @@ test('f0 moves the phase error, the wavelength and the band-edge jitter', () => 
 
 test('comparator noise and offset values move the budget and the offset results', () => {
   const a = run();
-  assert.ok(close(line(run({ compNoise: 0.1 }), 'comp').sigma, 2 * line(a, 'comp').sigma));
-  assert.ok(close(run({ compNoise: 0.1 }).tolNeed[0].noise, 2 * a.tolNeed[0].noise));
+  assert.ok(close(line(run({ compNoise: 0.2 }), 'comp').sigma, 2 * line(a, 'comp').sigma));
+  assert.ok(close(run({ compNoise: 0.2 }).tolNeed[0].noise, 2 * a.tolNeed[0].noise));
   assert.ok(close(run({ vosCal: 0.3 }).tolNeed[0].offset, 2 * a.tolNeed[0].offset));
   assert.ok(close(run({ vos: 2 }).tolNeed[0].offsetRaw, 2 * a.tolNeed[0].offsetRaw));
 });
@@ -239,9 +241,9 @@ test('capacitor density moves the matching (pair figure is given for 35 fF at 2 
   assert.ok(close(run({ ...mim, density: 4 }).P.aC, Math.SQRT2 * run(mim).P.aC));
 });
 
-test('the T int share of the period is a value and moves the T int jitter line', () => {
-  assert.equal(run().P.tIntShare, 0.75);
-  assert.ok(close(line(run({ tIntShare: 0.375 }), 'tint').sigma, 2 * line(run(), 'tint').sigma));
+test('T CHG is a value and moves the reservoir refill jitter line', () => {
+  assert.ok(close(run().P.tChg, 12.5e-9));
+  assert.ok(close(line(run({ tChg: 25 }), 'tchg').sigma, line(run(), 'tchg').sigma / 2));
 });
 
 test('the supply voltage is a value and moves the power estimate', () => {

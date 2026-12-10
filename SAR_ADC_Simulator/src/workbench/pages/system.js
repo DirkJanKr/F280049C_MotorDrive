@@ -31,8 +31,9 @@ function summaryPanel(ctx) {
     ? `<div class="fails side">${bad.map((c) => `<a class="fail ${c.state}" href="#${c.go}"><b>${esc(c.label)}: ${esc(c.value)}</b><span>${c.why}</span></a>`).join('')}</div>`
     : '<p class="okline">Every check passes.</p>';
   return `<div id="sysside"><h3 class="sh">At a glance</h3>${readouts([
-    ['ENOB, converter only', `${num(b.enob, 2)}`, `aim ${num(P.enobAim, 1)}`, b.ok ? 'ok' : 'bad', 'enob'],
-    [ctx.ui.qUnit === 'V' ? 'Noise at the input' : 'Noise as charge', fq(ctx, b.total, true), `allowed ${fq(ctx, b.allowed, true)}`, b.ok ? 'ok' : 'bad', 'allowed'],
+    ['ENOB, noise only', `${num(b.enobNoise, 2)}`, 'no target set', '', 'enob'],
+    ['ENOB, noise + tones', `${num(b.enob, 2)}`, 'what an FFT measures', '', 'enob'],
+    [ctx.ui.qUnit === 'V' ? 'Noise + tones at the input' : 'Noise + tones as charge', fq(ctx, b.total, true), `noise ${fq(ctx, b.noise, true)}`, '', 'enob'],
     ['One LSB', eng(d.qLsb, 'C'), `${eng(d.qLsb / d.cNode[0], 'V')} at the input`, '', 'qlsb'],
     ['Decisions', `${d.decisions}`, `planned ${P.rawDecisions}`, '', 'decisions'],
     [NAME.cdac, eng(d.cdac, 'F'), `${num(d.units, 0)} × ${eng(P.cu, 'F')}`, '', 'cdac'],
@@ -40,9 +41,10 @@ function summaryPanel(ctx) {
     ['Capacitor area', `${num(ctx.areaTotal * 1e6, 3)} mm²`, `${num((ctx.areaTotal / ctx.chipArea) * 100, 2)} % of the chip`, '', 'area'],
   ])}
   <h3 class="sh">What does not pass</h3>${fails}
-  <h3 class="sh">Noise power, share of the allowance</h3><div class="nb">${b.lines
-    .map((n) => `<div class="nbr"><span>${esc(n.label)}</span><span class="nbt"><span class="${n.ok ? '' : 'over'}" style="width:${Math.min(100, n.share).toFixed(1)}%"></span></span><b>${num(n.share, 0)} %</b></div>`)
-    .join('')}</div><p class="cap">Total ${num(b.used, 0)} % of what ENOB ${num(P.enobAim, 1)} allows. Details on the <a href="#budget">Budget page</a>. Everything before the beamformer is left out.</p></div>`;
+  <h3 class="sh">Noise and tones, share of the counted power</h3><div class="nb">${b.lines
+    .filter((n) => n.group !== 'notset')
+    .map((n) => `<div class="nbr"><span>${esc(n.label)}</span><span class="nbt"><span style="width:${Math.min(100, n.power).toFixed(1)}%"></span></span><b>${num(n.power, 0)} %</b></div>`)
+    .join('')}</div><p class="cap">Lines not set (switch noise, sampling jitter, T CHG jitter) are in no total. Details on the <a href="#budget">Budget page</a>. Everything before the beamformer is left out.</p></div>`;
 }
 
 
@@ -117,11 +119,11 @@ function chain(ctx) {
     arrow('charge'),
     card('sar', 'Charge sharing', [`${d.decisions} decisions`, `${NAME.cdac} ${eng(d.cdac, 'F')}, ${num(d.units, 0)} units`, `1 LSB = ${eng(d.qLsb, 'C')}`], capsPic(ctx), stateOf(ctx, ['cover', 'tol', 'small'])),
     arrow('V node'),
-    card('budget', 'Comparator', [`noise ${eng(P.compNoise, 'V')} rms`, `last LSB ${eng(lastLsb, 'V')}`, `${num(comp.share, 0)} % of the noise allowance`], compPic(), comp.ok ? 'ok' : 'warn'),
+    card('budget', 'Comparator', [`noise ${eng(P.compNoise, 'V')} rms`, `last LSB ${eng(lastLsb, 'V')}`, `${num(comp.power, 0)} % of noise + tones`], compPic(), 'ok'),
     arrow('bit'),
     card('logic', 'SAR logic', ['self-timed', `${d.decisions} raw decisions`, `${eng(ctx.tw / d.decisions, 's')} per decision at most`], logicPic(ctx), stateOf(ctx, ['dec'])),
     arrow(`${d.decisions} bits`),
-    card('mismatch', 'Combiner', [`Σ dᵢ wᵢ → ${Math.round(P.outBits)} bit`, `weights: ${esc(String(P.calMethod).split(' (')[0])}`, `ENOB ${num(b.enob, 2)} (aim ${num(P.enobAim, 1)})`], lutPic(ctx), stateOf(ctx, ['enob'])),
+    card('mismatch', 'Combiner', [`Σ dᵢ wᵢ → ${Math.round(P.outBits)} bit`, `weights: ${esc(String(P.calMethod).split(' (')[0])}`, `ENOB ${num(b.enobNoise, 2)} noise, ${num(b.enob, 2)} with tones`], lutPic(ctx), 'ok'),
     arrow(`${Math.round(P.outBits)} bits`),
     card('iq', 'IQ demodulator', [`mix with ${eng(P.f0, 'Hz')}`, `low-pass, ↓ ${Math.round(P.iqDecim)}`, `${eng(P.fs / Math.round(P.iqDecim), 'S/s')} I and Q`], iqPic(), 'ok'),
   ].join('');

@@ -8,16 +8,17 @@ import { runLevers, LEVERS } from '../src/workbench/levers.js';
 const r = runLevers(createValues(), { weightMode: 'custom', customWeights: W_DESIGN });
 const row = (id) => r.rows.find((x) => x.id === id);
 
-test('the digital levers raise the ENOB, and together they reach the aim', () => {
-  assert.ok(row('out11').d.enob > 0.1);
+test('read-slot calibration and lower comparator noise raise the ENOB; a 10-bit word lowers it; no target is set', () => {
+  assert.ok(row('out10').d.enob < -0.05);
   assert.ok(row('slot').d.enob > 0.05);
-  assert.deepEqual(r.forEnob.map((x) => x.id).sort(), ['out11', 'slot']);
-  assert.ok(r.withEnob.enob >= r.base.aim);
+  assert.deepEqual(r.forEnob.map((x) => x.id).sort(), ['noise', 'slot']);
+  assert.ok(r.withEnob.enob > r.base.enob);
+  assert.equal(r.base.aim, null);
 });
 
-test('comparator noise 50 to 100 µV costs ENOB but quarters the comparator energy', () => {
-  assert.ok(row('noise').d.enob < 0);
-  assert.ok(Math.abs(row('noise').d.energy - 0.25) < 1e-9);
+test('comparator noise 100 to 50 µV gains ENOB for four times the comparator energy', () => {
+  assert.ok(row('noise').d.enob > 0);
+  assert.ok(Math.abs(row('noise').d.energy - 4) < 1e-9);
 });
 
 test('time: the offset comparison out saves one bit cycle; the extra halving step adds one', () => {

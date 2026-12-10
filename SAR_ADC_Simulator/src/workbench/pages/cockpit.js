@@ -10,7 +10,7 @@ import { fill, readouts, explain, eng, num, esc, statusChip } from '../kit.js';
 import { design } from '../design.js';
 import { bitCycle } from './timing.js';
 
-const KEYS = ['cellQ', 'compNoise', 'vosCal', 'cpar', 'aMom', 'pairSigma', 'cm', 'nTau', 'tComp', 'jitter', 'kick', 'tLogic'];
+const KEYS = ['cellQ', 'compNoise', 'vosCal', 'cpar', 'pairSigma', 'cm', 'nTau', 'tComp', 'jitter', 'kick', 'tLogic'];
 let sens = null;
 let running = false;
 
@@ -74,7 +74,7 @@ export const page = {
     const T = 1 / P.fs, bc = bitCycle(ctx), bs = bitCycle(ctx, true), conv = bc.conversion(d.decisions), convS = bs.conversion(d.decisions);
     const fails = ctx.checks.filter((k) => k.state === 'bad'), warns = ctx.checks.filter((k) => k.state === 'warn');
     fill('ckRead', readouts([
-      ['ENOB, noise budget', `${num(budget.enob, 2)}`, `aim ${num(P.enobAim, 1)}`, budget.ok ? 'ok' : 'bad', null],
+      ['ENOB, noise budget', `${num(budget.enobNoise, 2)} / ${num(budget.enob, 2)}`, 'noise only / noise + tones; no target set', '', null],
       ['Checks', fails.length ? `${fails.length} fail` : warns.length ? `${warns.length} to look at` : 'all pass', `${ctx.checks.length} checks`, fails.length ? 'bad' : warns.length ? 'warn' : 'ok'],
       ['Conversion typ / slow', `${num(conv * 1e9, 1)} / ${num(convS * 1e9, 1)} ns`, `${bc.decisions} / ${bs.decisions} decisions fit in ${eng(T, 's')}`, convS <= T ? 'ok' : conv <= T ? 'warn' : 'bad'],
       ['Decisions', `${d.decisions}`, `weights ${d.weights.slice(0, 4).map((w) => num(w, 0)).join(' ')} …`],

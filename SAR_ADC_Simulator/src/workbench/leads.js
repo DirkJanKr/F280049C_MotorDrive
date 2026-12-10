@@ -22,13 +22,13 @@ const firstReadout = (id) => () => {
 const LEADS = {
   progress: { q: 'Where am I in the design, and what comes next?', a: () => [NOW_T, 'the step on the critical path; why it is now: see below'] },
   comparator: { q: 'What does the system ask of the comparator?', a: firstReadout('cpRo') },
-  system: { q: 'Does the design reach the ENOB it aims for?', a: (c) => [`${num(c.budget.enob, 2)} bit`, `aim ${num(c.P.enobAim, 1)} bit, from the noise budget`] },
+  system: { q: 'What ENOB does the design reach?', a: (c) => [`${num(c.budget.enob, 2)} bit`, `noise + tones, what an FFT measures; noise only ${num(c.budget.enobNoise, 2)} bit; no target set`] },
   balance: { q: 'Which reference voltage and CDAC follow from C M and alpha?', a: (c) => [`V REF = ${eng(c.P.vref, 'V')}`, `${NAME.cdacBalance} ${eng(c.P.cdacBalance, 'F')}, ${NAME.alphaIn} ${num(c.P.alphaIn, 2)} (Chen 2018 eq. 3, Rabuske 2017 eq. 4.58)`] },
   budget: {
     q: 'Which noise source limits the ENOB?',
     a: (c) => {
-      const top = c.budget.lines.slice().sort((x, y) => y.share - x.share)[0];
-      return [`${num(top.share, 0)} %`, `of the allowed noise power: ${top.label.toLowerCase()}`];
+      const top = c.budget.lines.filter((l) => l.group !== 'notset').sort((x, y) => y.power - x.power)[0];
+      return [`${num(top.power, 0)} %`, `of noise + tones: ${top.label.toLowerCase()}`];
     },
   },
   power: { q: 'How much power do the beamformer and converter take?', a: firstReadout('pwRo') },
@@ -50,7 +50,7 @@ const LEADS = {
   beamformer: { q: 'How many memory cells does the longest delay need?', a: (c) => [`${c.need.m} cells`, `longest delay ${eng(c.tauMax, 's')}, ${c.P.memCells} set`] },
   chen: { q: 'How does the clock sequence of Chen 2018 fit in one 25 ns period?', a: firstReadout() },
   logic: { q: 'What must the self-timed logic do for every decision?', a: () => null },
-  levers: { q: 'Which settings close the gaps for the least cost?', a: (c) => { const t = bitCycle(c); return [`ENOB ${num(c.budget.enob, 2)} of ${num(c.P.enobAim, 2)}`, `and ${t.decisions} of ${c.d.decisions} decisions fit in one period at typical. Each lever below is run through the whole model.`]; } },
+  levers: { q: 'Which settings close the gaps for the least cost?', a: (c) => { const t = bitCycle(c); return [`ENOB ${num(c.budget.enob, 2)}${c.P.enobAim == null ? '' : ` of ${num(c.P.enobAim, 2)}`}`, `and ${t.decisions} of ${c.d.decisions} decisions fit in one period at typical. Each lever below is run through the whole model.`]; } },
   timing: { q: 'How many decisions fit in one period, and how long may the CDAC settle?', a: (c) => { const t = bitCycle(c), s = bitCycle(c, true); return [`${t.decisions} / ${s.decisions}`, `decisions fit at typical / slow corner (bit cycle ${eng(t.cycle, 's')} / ${eng(s.cycle, 's')}; the CDAC settles in a window of ${eng(t.window, 's')} at typical). Numbers 1 to 5 are Wang's until your Cadence values are set.`]; } },
   reference: { q: 'How much reference charge does each conversion take? (Chen 2018 current-source scheme; Guo reservoir decided 18 Nov, not modelled here)', a: firstReadout('rfRo') },
   iq: { q: 'How much SNR is left after the IQ demodulator?', a: firstReadout() },

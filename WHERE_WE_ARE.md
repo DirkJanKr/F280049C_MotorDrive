@@ -1,7 +1,17 @@
-# Where we are (updated 9 Dec 2026)
+# Where we are (updated 10 Dec 2026)
 
 One page. Tick a box when done. If you get lost: come back here.
 The same list with links to every page and script: workbench page Progress (first page, `#progress`).
+
+## New (10 Dec): noise budget in three groups; matching values fixed
+
+- Noise budget (workbench, Budget page): three groups. Noise (quantisation, comparator at the last decision, kT/C of the memory cells, CDAC precharge kT/C) and tones (read-slot gain, extra charge per memory cell, placeholder) are totalled; not set (switch noise, sampling jitter, jitter on the reservoir refill time T CHG) is shown but in no total.
+- Two ENOBs: noise only 9.70, noise + tones (what an FFT measures) 9.42 (workbench estimates, not yet trusted). No ENOB target; the aim of 9.5 and the pass or fail marks are gone.
+- Comparator noise default 100 uV rms (was 50 uV). Output switch: 12-bit raw out (default) or 10-bit word. T CHG 12.5 ns (Guo 2024) replaces the Chen T int share in the budget.
+- Test `test/budget-matlab.test.mjs`: memory kT/C, CDAC kT/C and comparator lines within 5 % of MATLAB steps 03 and 20.
+- Matching values fixed in the workbench: MIM pair 0.05 um (silicon, foundry), A C MIM 0.050, MOM fm4m1 0.034 (baseline) and 0.101 (worst case) per sqrt fF. The 27 Nov stand-in is no longer a case.
+- [ ] Owner: `zaan_constants.m` still has ENOB_aim = 9.5 (step 07) and A_C_mem = 0.0499 (PDK Fig. 16) against the foundry 0.05.
+- [ ] Owner: params.js (the old app) still has the old defaults; update or retire it.
 
 ## New (9 Dec): numbers not NDA; MATLAB and workbench on the same values
 

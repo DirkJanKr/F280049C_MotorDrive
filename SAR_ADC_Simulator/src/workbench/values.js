@@ -34,15 +34,19 @@ function num(id, group, label, value, unit, si, siUnit, range, status, source = 
 function choice(id, group, label, value, options, status, source = '', note = '') {
   return { id, kind: 'choice', group, label, value, options, status, source, note };
 }
+/** A measured or foundry value that the workbench shows but does not let anyone change (matching, 10 Dec). */
+function fixed(v) {
+  return { ...v, locked: true };
+}
 
 export const SEED = [
   num('fs', 'system', 'Sample rate', 40, 'MS/s', 1e6, 'S/s', [10, 80, 1], 'A', 'working figure'),
   num('f0', 'system', 'Echo centre frequency', 10, 'MHz', 1e6, 'Hz', [5, 15, 0.5], 'A', 'Yannick'),
   num('fbw', 'system', 'Fractional bandwidth', 60, '%', 0.01, '1', [20, 100, 5], 'A', 'Yannick'),
   num('bits', 'system', 'Resolution B (2^B codes over the full scale)', 10, 'bit', 1, 'bit', [8, 12, 1], 'A', '5 Nov'),
-  num('outBits', 'system', 'Combiner output bits', 10, 'bit', 1, 'bit', [10, 14, 1], 'A', 'review: 10 bits to the IQ demodulator'),
+  choice('outWord', 'system', 'Output of the combiner', '12-bit raw out', ['12-bit raw out', '10-bit word'], 'U', '10 Dec: the output word is not decided; 12-bit raw keeps what the calibrated weights resolve', 'a 10-bit word rounds the calibrated sum once more'),
   num('rawDecisions', 'system', 'Raw decisions planned', 12, '', 1, '1', [8, 16, 1], 'U', 'M = 11 or 12 steps; steps or decisions is still to confirm'),
-  num('enobAim', 'system', 'ENOB aim', 9.5, 'bit', 1, 'bit', [8, 12, 0.1], 'A', '23 Oct'),
+  num('enobAim', 'system', 'ENOB target', null, 'bit', 1, 'bit', [8, 12, 0.1], 'U', 'no ENOB target is set (18 Nov); the 9.5 of 23 Oct is withdrawn', 'empty: no page judges against a target; type one in to see the yield and the comparator allowance against it'),
   num('temperature', 'system', 'Temperature', 300, 'K', 1, 'K', [250, 360, 1], 'A', 'assumed'),
 
   num('channels', 'beamformer', 'Channels N', 16, '', 1, '1', [4, 32, 1], 'U', 'one tile; Chen 2018 has 9'),
@@ -60,13 +64,13 @@ export const SEED = [
   num('cpar', 'balance', 'Parasitic capacitance on the summing node', 0, 'fF', 1e-15, 'F', [0, 3000, 10], 'A', 'unknown until extracted: switches and routing of all memory cells. Dilutes the signal like a lower alpha (Rabuske 2017, eq. 4.13)'),
   num('alpha', 'balance', 'alpha = C TH / (2 C DAC)', 1, '', 1, '1', [0.1, 4, 0.01], 'U', 'review 18 Nov: alpha = 1, V REF = 0.5 V; Chen 2018 has 0.40 (p. 3056); Rabuske 2016 simulates 0.5 to 3'),
 
-  num('pairSigma', 'cdac', 'Pair mismatch σ(ΔC/C) at 35 fF and 2 fF/µm²', 1.193, '%', 0.01, '1', [0.1, 5, 0.001], 'S', 'PDK mim5_2: 0.0499 µm / √(W L), W L = 35 fF / 2 fF/µm²'),
+  fixed(num('pairSigma', 'cdac', 'Pair mismatch σ(ΔC/C) at 35 fF and 2 fF/µm²', 1.1952, '%', 0.01, '1', [0.1, 5, 0.0001], 'S', 'foundry, 9 Dec: MIM pair coefficient 0.05 µm, silicon based; σ = 0.05 µm / √(W L), W L = 35 fF / 2 fF/µm² = 17.5 µm²', 'gives A C = 0.050 per √fF for MIM; the MOM cases use the same coefficient per area')),
   choice('capCdac', 'cdac', 'CDAC capacitor', 'MOM', ['MOM', 'MIM'], 'U', '27 Nov; 2 Dec: the far better MOM matching was the model only, not silicon (foundry)', 'MIM uses the pair figure above'),
-  num('aMom', 'cdac', 'MOM matching A C of one capacitor', 1.03, '% √fF', 0.01, '1', [0.1, 5, 0.01], 'U', '27 Nov stand-in, not the PDK value; outdated since 2 Dec, see MOM matching case'),
+  fixed(num('aMom', 'cdac', 'MOM stand-in A C (27 Nov, outdated)', 1.03, '% √fF', 0.01, '1', [0.1, 5, 0.01], 'A', '27 Nov stand-in, not a foundry value; no longer a case in the model, kept only so old saved designs and tests still read')),
   choice('capMem', 'cdac', 'Memory cell capacitor', 'MIM', ['MIM', 'MOM'], 'U', '27 Nov: MIM for its density'),
-  choice('momCase', 'cdac', 'MOM matching case', 'foundry worst case', ['stand-in (27 Nov, outdated)', 'foundry baseline', 'foundry worst case'], 'U', '2 Dec: the MOM model is not silicon-based; the foundry advises the MIM coefficient per area as baseline and three times that as worst case. 7 Dec: design with the worst case', 'baseline and worst case follow from the MIM pair figure and the MOM density: A C 0.034 and 0.101 per √fF for fm4m1'),
-  num('momDensity', 'cdac', 'MOM density relative to MIM', 0.454, '×', 1, '1', [0.05, 1, 0.001], 'D', 'fm4m1 measured in layout (7 Dec): 16.9 fF on a finger area of 3.08 × 6.04 µm = 18.60 µm², so 0.909 fF/µm² against 2 fF/µm²', 'was 0.25 (27 Nov, A)'),
-  num('density', 'cdac', 'Capacitor density', 2, 'fF/µm²', 1e-3, 'F/m²', [0.5, 10, 0.1], 'S', 'PDK mim5_2', 'the pair mismatch follows the area of a capacitor: at another density the same capacitance has another area'),
+  choice('momCase', 'cdac', 'MOM matching case', 'foundry worst case', ['foundry baseline', 'foundry worst case'], 'U', '2 Dec: the MOM model is not silicon-based; the foundry advises the MIM coefficient per area as baseline (0.05 µm) and three times that as worst case (0.15 µm). 7 Dec: design with the worst case', 'fm4m1: A C 0.034 (baseline) and 0.101 (worst case) per √fF'),
+  fixed(num('momDensity', 'cdac', 'MOM density relative to MIM', 0.4543, '×', 1, '1', [0.05, 1, 0.0001], 'S', 'fm4m1 measured in layout (7 Dec): 16.9 fF on a finger area of 3.08 × 6.04 µm = 18.60 µm², so 0.909 fF/µm² against 2 fF/µm²', 'open: does the foundry W L mean the finger area or the outer box (45.4 µm²)?')),
+  fixed(num('density', 'cdac', 'Capacitor density', 2, 'fF/µm²', 1e-3, 'F/m²', [0.5, 10, 0.1], 'S', 'PDK MIM, confirmed 9 Dec', 'the pair mismatch follows the area of a capacitor')),
   num('cuMin', 'cdac', 'PDK minimum capacitor', 16.9, 'fF', 1e-15, 'F', [5, 100, 0.1], 'S', 'PDK MOM fm4m1, minimum size, 6 fingers (the CDAC unit since 8 Dec); was 35 fF, mim5_2'),
   num('routing', 'cdac', 'Area factor for routing and switches', 1.5, '×', 1, '1', [1, 3, 0.1], 'A', 'review slide 26'),
   num('lsbPerUnit', 'cdac', 'LSB per unit capacitor n u', 4, 'LSB', 1, 'LSB', [1, 32, 1], 'A', 'proposed 8 Dec, to confirm: one unit mismatch must fit the 1 LSB halving tail; was 8 (29 Oct); Chen 2018 has 8 (p. 3056)'),
@@ -85,7 +89,7 @@ export const SEED = [
   num('vos', 'comparator', 'Offset before calibration (example; Monte Carlo sigma from Cadence)', 1, 'mV', 1e-3, 'V', [0, 10, 0.1], 'A', 'example'),
   num('vosCal', 'comparator', 'Offset left after calibration', 0.15, 'mV', 1e-3, 'V', [0, 2, 0.01], 'S', 'Malki 2014, p. 1174: calibrated to within 0.15 mV', 'Chen 2018 (p. 3058) calibrates in the background but gives no value'),
   choice('offsetSlot', 'comparator', 'Offset comparison', 'every conversion', ['every conversion', 'during transmit only'], 'U', '23 Nov: background calibration as Chen 2018, one extra comparison per conversion (p. 118)', 'the ADC is idle during transmit; the offset loop can run there back to back'),
-  num('compNoise', 'comparator', 'Comparator input noise', 0.05, 'mV rms', 1e-3, 'V', [0, 0.5, 0.005], 'A', 'estimate; Chen 2018 gives no value; Malki 2014 (p. 1181, 40 nm) simulates 0.11 mV for the low-noise comparator'),
+  num('compNoise', 'comparator', 'Comparator input noise', 0.1, 'mV rms', 1e-3, 'V', [0, 0.5, 0.005], 'A', 'estimate; Chen 2018 gives no value; Malki 2014 (p. 1181, 40 nm) simulates 0.11 mV for the low-noise comparator'),
 
   num('tComp', 'comparator', 'Comparator delay at 1 LSB input (Cadence)', null, 'ns', 1e-9, 's', [0.05, 3, 0.01], 'A', 'not measured yet: delay testbench'),
   num('tauReg', 'comparator', 'Regeneration time constant tau reg (Cadence)', null, 'ps', 1e-12, 's', [1, 500, 1], 'A', 'not measured yet: slope of delay against ln(input)'),
@@ -111,6 +115,7 @@ export const SEED = [
   num('ronW', 'timing', 'R on × W of one CDAC switch (Cadence)', null, 'Ω·µm', 1e-6, 'Ω·m', [100, 20000, 10], 'A', 'not measured yet: one switch at the node common mode, V DS near 0'),
   num('jitter', 'timing', 'Sampling clock jitter', 1, 'ps rms', 1e-12, 's', [0, 20, 0.1], 'A', 'illustrative'),
 
+  num('tChg', 'reference', 'Reservoir refill time T CHG', 12.5, 'ns', 1e-9, 's', [2.5, 25, 0.5], 'S', 'Guo 2024, p. 2607 and Fig. 4(b): the reservoir is recharged for a fixed T CHG = 12.5 ns while the conversion runs', 'Zaan uses the Guo 2024 reservoir; jitter on this time is listed in the noise budget, not set'),
   num('tIntShare', 'reference', 'T int share of the clock period', 0.75, '', 1, '1', [0.25, 0.95, 0.05], 'S', 'Chen 2018, p. 3056: T int = 25 ns = 3/4 of the period', 'the CDAC precharge current flows for T int = share / fs'),
   num('rsvRatio', 'reference', 'Reservoir to CDAC capacitance ratio C RSV / C DAC', 1, '', 1, '1', [0.25, 10, 0.05], 'S', 'Guo 2024, p. 2610: the reservoir has a similar capacitance as the CDAC'),
   num('vdd', 'reference', 'Supply voltage V DD', 1.8, 'V', 1, 'V', [1, 5, 0.1], 'A', 'placeholder', 'Chen 2018 uses 1.8 V (p. 3059)'),

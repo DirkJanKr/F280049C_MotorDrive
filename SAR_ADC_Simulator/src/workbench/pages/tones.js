@@ -5,7 +5,7 @@
 // an injection difference adds a fixed charge (tones at k fs/M, they do not scale with the echo).
 
 import { fill, widthOf, plot, readouts, explain, eng, num, COL, statusChip } from '../kit.js';
-import { siOf, mismatchCoefficient } from '../design.js';
+import { siOf, mismatchCoefficient, momCoefficient } from '../design.js';
 import { simulateTones, toneTheory, dbc } from '../../zaan/model/tones.js';
 
 const memo = {};
@@ -71,11 +71,11 @@ export const page = {
       series: [{ points: levels.map((L) => [L, dbc(t0.gain)]), color: COL.an, width: 2, label: 'gain' }, { points: levels.map((L) => [L, offAt(L)]), color: COL.ref, width: 2, label: 'injection' }],
       vlines: [{ x: lv, color: COL.ink }] }, w2),
     cross !== null ? `Theory lines. Injection tones pass the gain tones below ${num(cross, 0)} dBFS: weaker echoes see the fixed pattern more than the mismatch.` : 'No injection set: only gain tones, the same at every level.');
-    const lines = budget.lines;
+    const lines = budget.lines.filter((l) => l.group !== 'notset'); // the lines in the ENOB with tones
     const p0 = lines.reduce((a, l) => a + l.lsb ** 2, 0);
-    const aMom = siOf(v, 'aMom');
     const aMim = mismatchCoefficient(siOf(v, 'pairSigma'), siOf(v, 'density')) / 100;
     const dens = siOf(v, 'momDensity');
+    const aMom = momCoefficient(ctx.P.momCase, null, siOf(v, 'pairSigma'), siOf(v, 'density') * dens) / 100;
     const enobAt = (cm, aNew) => {
       const f = cm / d.cm;
       const p = lines.reduce((a, l) => {
@@ -92,6 +92,6 @@ export const page = {
       series: [{ points: cms.map((c) => [c * 1e15, enobAt(c, aMim)]), color: COL.ref, width: 2, label: 'MIM' }, { points: cms.map((c) => [c * 1e15, enobAt(c, aMom)]), color: COL.an, width: 2, label: 'MOM' }],
       vlines: [{ x: d.cm * 1e15, color: COL.ink, label: 'now' }, { x: 280 * dens, color: COL.muted, dash: '2 3', label: 'MOM, area of MIM 280 fF' }] }, w3)
       + `<table class="tbl" style="margin-top:6px"><thead><tr><th>C M</th><th>MIM: ENOB, area</th><th>MOM: ENOB, area</th></tr></thead><tbody>${[280, 140, 70, 35].map((c) => `<tr><td class="num">${c} fF</td><td class="num">${num(enobAt(c * 1e-15, aMim), 2)}, ${num(area(c * 1e-15, 'MIM'), 2)} ×</td><td class="num">${num(enobAt(c * 1e-15, aMom), 2)}, ${num(area(c * 1e-15, 'MOM'), 2)} ×</td></tr>`).join('')}</tbody></table>`,
-    `Scaled from the noise budget (D): kT/C lines go with 1/√C M, the injection line with 1/C M (a fixed σ q in fC), the gain tones with A C / √C M, the rest stays. Area relative to MIM at 280 fF; MOM density ${num(dens, 2)} × MIM ${statusChip('A')}. The fixed injection charge is the wall when cells shrink; if the cell switch shrinks with C M, its charge shrinks too and that wall moves.`);
+    `Scaled from the noise budget (D): kT/C lines go with 1/√C M, the injection line with 1/C M (a fixed σ q in fC), the gain tones with A C / √C M, the rest stays. Area relative to MIM at 280 fF; MOM density ${num(dens, 3)} × MIM ${statusChip('S')} (fm4m1 measured, 7 Dec); MOM curve: ${ctx.P.momCase}. The fixed injection charge is the wall when cells shrink; if the cell switch shrinks with C M, its charge shrinks too and that wall moves.`);
   },
 };

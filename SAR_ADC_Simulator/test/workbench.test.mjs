@@ -52,9 +52,10 @@ test('charge budget: ideal 10-bit quantisation alone gives ENOB 10.0, and the li
   assert.ok(Math.abs(enobFromCharge(c.d, q).enob - 10) < 0.01);
   assert.ok(Math.abs(allowedCharge(c.d, 9.5) / c.d.qLsb - 0.4082) < 1e-3, 'σ allowed = 2^0.5 / √12 LSB');
   const b = chargeBudget(c.P, c.d, { residualQ: 0 });
-  const rss = Math.sqrt(b.lines.reduce((a, l) => a + l.sigma ** 2, 0));
+  const counted = b.lines.filter((l) => l.group !== 'notset');
+  const rss = Math.sqrt(counted.reduce((a, l) => a + l.sigma ** 2, 0));
   assert.ok(Math.abs(rss - b.total) < 1e-24);
-  assert.ok(Math.abs(b.lines.reduce((a, l) => a + l.share, 0) - b.used) < 1e-9);
+  assert.ok(Math.abs(counted.reduce((a, l) => a + l.power, 0) - 100) < 1e-9);
 });
 
 test('beamformer gain: switching it off makes the cell kT/C charge √N larger', async () => {
@@ -126,7 +127,7 @@ test('every formula renders for the default design, with no NaN', async () => {
     assert.ok(h, id);
     assert.ok(!/NaN|undefined/.test(h), id);
   }
-  for (const l of c.budget.lines) assert.ok(formulaHtml({ sar: 'b-sar', round: 'b-round', lut: 'b-lut', comp: 'b-comp', tint: 'b-tint', slot: 'b-slot', samp: 'b-samp', pre: 'b-pre', jit: 'b-jit', cell: 'b-cell', swn: 'b-swn' }[l.id], c), l.id);
+  for (const l of c.budget.lines) assert.ok(formulaHtml({ sar: 'b-sar', round: 'b-round', lut: 'b-lut', comp: 'b-comp', tchg: 'b-tchg', slot: 'b-slot', samp: 'b-samp', pre: 'b-pre', jit: 'b-jit', cell: 'b-cell', swn: 'b-swn' }[l.id], c), l.id);
 });
 
 test('Item 1, charge balance (Chen eq. 3, Rabuske alpha): algebra, Chen numbers, and the defaults', async () => {
@@ -177,17 +178,19 @@ test('every value has a status S, D, A or U', () => {
 
 test('MOM CDAC (27 Nov): calibrated weights stay close to whole numbers, so 12 output bits gain little', () => {
   const v = standIn();
+  v.find((x) => x.id === 'outWord').value = '10-bit word';
   const a = design(v, ui);
-  v.find((x) => x.id === 'outBits').value = 12;
+  v.find((x) => x.id === 'outWord').value = '12-bit raw out';
   const b = design(v, ui);
   assert.ok(b.budget.enob - a.budget.enob < 0.05);
 });
 
 test('residual split (MIM CDAC): more combiner output bits remove most of the rounding line; an exact LUT has no weight error', () => {
   const v = withCap('MIM');
+  v.find((x) => x.id === 'outWord').value = '10-bit word';
   const a = design(v, ui);
   assert.ok(a.res.lut < 1e-6);
-  v.find((x) => x.id === 'outBits').value = 12;
+  v.find((x) => x.id === 'outWord').value = '12-bit raw out';
   const b = design(v, ui);
   assert.ok(b.res.round < a.res.round / 2);
   assert.ok(b.budget.enob > a.budget.enob + 0.2);

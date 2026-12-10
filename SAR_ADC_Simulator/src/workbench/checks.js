@@ -1,48 +1,8 @@
 // Every pass or fail of the design, with the reason in numbers and what would fix it.
 
-import { NAME } from './names.js';
-import { eng, num, fq } from './kit.js';
+import { eng, num } from './kit.js';
 
-function fixFor(line, ctx) {
-  const { P, d, budget } = ctx;
-  const a = line.maxAlone;
-  const lastC = d.cNode[d.decisions - 1];
-  switch (line.id) {
-    case 'sar':
-    case 'quant':
-      return `The levels of the SAR are ${num(Math.min(...d.weights), 2)} LSB apart at the finest; a smaller smallest step (one more charge-halving step) makes them finer, and more combiner output bits keep that resolution.`;
-    case 'round':
-      return `Keep more bits after the combiner: rounding to ${Math.round(P.outBits)} bits throws away what the calibrated weights resolve. ${Math.round(P.outBits) + 2} bits removes most of this line at no cost in decisions.`;
-    case 'lut':
-      return 'Measure the weights more accurately: longer averaging, or measure them externally and load the LUT.';
-    case 'comp':
-      return a > 0
-        ? `Comparator noise below ${eng(a / lastC, 'V')} rms (now ${eng(P.compNoise, 'V')}), or a smaller node capacitance at the last decision (now ${eng(lastC, 'F')}): the same voltage noise is less charge on a smaller node.`
-        : 'Even without comparator noise the other lines exceed the allowance.';
-    case 'samp':
-      return `This charge is √(2kT·N·CM)${budget.arrayGain ? '' : ' × √N (beamformer gain is off)'}. Relative to the signal it shrinks with a larger C M.`;
-    case 'pre':
-      return `This charge is √(4 kT C DAC + n½ · 4 kT C u / 2) = ${fq(ctx, line.sigma, true)}, C DAC the ${NAME.cdac}, n½ the number of halving steps; a larger alpha (larger V REF, smaller C DAC) lowers it relative to the LSB.`;
-    case 'slot':
-      return 'Correct the gain of each of the read slots digitally (one factor per slot), or use larger memory cells.';
-    case 'tint':
-      return `Lower jitter on the precharge pulse (now ${eng(P.jitter, 's')} rms), or a longer T int. Chen 2018 allows about 20 ps.`;
-    case 'jit':
-      return a > 0 ? `Jitter below ${eng(a / (P.channels * d.cm * 2 * Math.PI * P.f0 * (1 + P.fbw / 2) * (ctx.vrms)), 's')} rms (now ${eng(P.jitter, 's')}).` : 'Even without jitter the other lines exceed the allowance.';
-    default:
-      return '';
-  }
-}
-
-function enobCheck(ctx) {
-  const { P, budget: b } = ctx;
-  const sorted = b.lines.slice().sort((x, y) => y.share - x.share);
-  const over = sorted.filter((l) => !l.ok);
-  const top = sorted.find((l) => !l.fixed) || sorted[0];
-  const q = b.lines.find((l) => l.fixed);
-  const why = `${b.ok ? '' : 'Too much noise. '}The noise adds up to ${fq(ctx, b.total, true)} (${num(b.total / ctx.d.qLsb, 3)} LSB), ${num(b.used, 0)} % of the ${fq(ctx, b.allowed, true)} that ENOB ${num(P.enobAim, 1)} allows. The quantisation by the SAR levels takes ${num(q.share, 0)} % by itself; the largest other line is ${top.label.toLowerCase()} with ${num(top.share, 0)} %.${over.length ? ` Over its own allocation: ${over.map((l) => `${l.label.toLowerCase()} (${num(l.share, 1)} % of ${num(l.alloc, 1)} %)`).join('; ')}.` : ''}`;
-  return { id: 'enob', label: 'ENOB of the converter', state: b.ok ? 'ok' : 'bad', value: `${num(b.enob, 2)} bit`, limit: `aim ${num(P.enobAim, 1)}`, why, fix: b.ok ? '' : fixFor(top, ctx), go: 'budget', f: 'enob' };
-}
+// The ENOB is not a check: no ENOB target is set (18 Nov). It is shown on the Budget page as two numbers.
 
 function toleranceCheck(ctx) {
   const bad = ctx.tolNeed.filter((r) => !r.ok);
@@ -62,7 +22,7 @@ function toleranceCheck(ctx) {
 
 export function runChecks(ctx) {
   const { P, d, need } = ctx;
-  const out = [enobCheck(ctx), toleranceCheck(ctx)];
+  const out = [toleranceCheck(ctx)];
   out.push({
     id: 'cover', label: 'Steps reach both ends of the range', state: d.cover.ok ? 'ok' : 'bad', value: `${num(d.cover.sum, 1)} LSB`, limit: `${d.cover.need} needed`,
     why: d.cover.ok ? 'The sum of the steps reaches half the codes.' : `The steps add up to ${num(d.cover.sum, 1)} LSB, but ${d.cover.need} are needed to move from mid-scale to either end; inputs near full scale clip.`,

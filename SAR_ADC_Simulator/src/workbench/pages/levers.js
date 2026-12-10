@@ -9,7 +9,7 @@ const tag = (txt, cls) => `<span class="tbv ${cls}"><b>${txt}</b></span>`;
 const ns = (s) => num(s * 1e9, 1);
 const ORDER = { free: 0, small: 1, medium: 2, large: 3 };
 const conv = (m) => tag(`${ns(m.convTyp)} / ${ns(m.convSlow)} ns`, m.convSlow <= m.period ? 'ok' : m.convTyp <= m.period ? 'warn' : 'bad');
-const enobTag = (m) => tag(num(m.enob, 2), m.enob >= m.aim ? 'ok' : 'warn');
+const enobTag = (m) => (m.aim == null ? num(m.enob, 2) : tag(num(m.enob, 2), m.enob >= m.aim ? 'ok' : 'warn'));
 const names = (rs, f) => rs.map((r) => `${esc(r.name.toLowerCase())} (${f(r)})`).join(' and ') || 'none among the cheap levers';
 
 const zero = '<span class="dim">0</span>';
@@ -41,7 +41,7 @@ export const page = {
     if (memo.key !== key) memo = { key, res: runLevers(store.values, store.ui) };
     const { base: b, rows, risks, forEnob, forTime, withEnob, withTime } = memo.res;
     fill('lvGap', `<div class="tablewrap"><table class="tbl"><thead><tr><th></th><th class="num">Now</th><th class="num">Needed</th><th>Cheapest levers</th><th class="num">With them</th></tr></thead><tbody>
-      <tr><td>ENOB</td><td class="num">${enobTag(b)}</td><td class="num">${num(b.aim, 2)}</td><td>${names(forEnob, (r) => sgn(r.d.enob))}</td><td class="num">${enobTag(withEnob)}</td></tr>
+      <tr><td>ENOB</td><td class="num">${enobTag(b)}</td><td class="num">${b.aim == null ? '<span class="dim">no target set</span>' : num(b.aim, 2)}</td><td>${names(forEnob, (r) => sgn(r.d.enob))}</td><td class="num">${enobTag(withEnob)}</td></tr>
       <tr><td>Conversion typ / slow</td><td class="num">${conv(b)}</td><td class="num">${ns(b.period)} ns</td><td>${names(forTime, (r) => `${sgn(r.d.convTyp * 1e9, 1)} ns`)}</td><td class="num">${conv(withTime)}</td></tr>
       </tbody></table></div>
       <p>Bit cycle ${num(b.cycle * 1e9, 2)} ns; ${b.decisions} decisions need ${num(b.needTyp * 1e9, 2)} ns, or ${num(b.needSlow * 1e9, 2)} ns if the slow corner must fit. The clock path (2 and 4) is <b>${num(b.clockShare * 100, 0)} %</b> of the bit cycle.</p>`,

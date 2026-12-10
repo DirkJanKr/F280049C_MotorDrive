@@ -88,9 +88,9 @@ function summary() {
   const fails = c.checks.filter((k) => k.state === 'bad');
   const warns = c.checks.filter((k) => k.state === 'warn');
   const items = [
-    ['ENOB, converter', `${num(c.budget.enob, 2)} / ${num(P.enobAim, 1)}`, 'budget', c.budget.ok ? '' : 'bad'],
+    ['ENOB, noise / + tones', `${num(c.budget.enobNoise, 2)} / ${num(c.budget.enob, 2)}`, 'budget'],
     ['checks', fails.length ? `${fails.length} fail` : warns.length ? `${warns.length} to look at` : 'all pass', 'budget', fails.length ? 'bad' : warns.length ? 'warn' : 'ok'],
-    [store.ui.qUnit === 'V' ? 'noise at the input' : 'noise as charge', fq(c, c.budget.total, true), 'budget', c.budget.ok ? '' : 'bad'],
+    [store.ui.qUnit === 'V' ? 'noise at the input' : 'noise as charge', fq(c, c.budget.total, true), 'budget'],
     ['1 LSB', eng(d.qLsb, 'C'), 'budget'],
     ['delay step', eng(P.delayStep, 's'), 'beamformer'],
     ['cells per channel', `${P.memCells}`, 'beamformer', c.need.m > P.memCells ? 'bad' : ''],
@@ -213,14 +213,6 @@ document.addEventListener('input', (e) => {
 
 document.addEventListener('change', (e) => {
   const t = e.target;
-  if (t.dataset.alloc) {
-    const x = Number(t.value);
-    if (t.value !== '' && Number.isFinite(x)) {
-      store.ui.alloc = { ...(store.ui.alloc || {}), [t.dataset.alloc]: Math.max(0, x) };
-      changed('values');
-    }
-    return;
-  }
   if (t.id === 'preset' && PRESETS[t.value]) {
     const p = PRESETS[t.value];
     if (p.list) store.ui.customWeights = p.list;
@@ -236,7 +228,8 @@ document.addEventListener('change', (e) => {
     changed('values');
   } else if (t.dataset.choicesel) setValue(t.dataset.choicesel, t.value);
   else if (t.dataset.statv) {
-    store.values.find((v) => v.id === t.dataset.statv).status = t.value;
+    const sv = store.values.find((v) => v.id === t.dataset.statv);
+    if (!sv.locked) sv.status = t.value;
     changed('meta');
     setTimeout(() => changed('page'), 0);
   } else if (t.dataset.srcv) {

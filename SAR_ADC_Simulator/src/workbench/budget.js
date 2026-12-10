@@ -47,7 +47,19 @@ export function prechargeCharge(P, d) {
 }
 
 /**
- * The noise lines in charge. res: the parts left after calibration in LSB rms
+ * The three groups of the budget. Only noise and tones are totalled:
+ * noise is random from sample to sample; tones come from the memory cells, which repeat every M samples
+ * (M = memory cells per channel), so they are spurs in an FFT; lines not set are shown with an estimate
+ * but are in no total until they are simulated or decided.
+ */
+export const GROUPS = {
+  noise: 'Noise',
+  tones: 'Tones (spurs, repeat every M samples)',
+  notset: 'Not set (shown, in no total)',
+};
+
+/**
+ * The lines in charge. res: the parts left after calibration in LSB rms
  * ({ sar, round, lut }, simulated or estimated). split = false joins them in one line.
  */
 export function chargeLines(P, d, { arrayGain = true, res = null, split = true, method = '' } = {}) {
@@ -58,64 +70,60 @@ export function chargeLines(P, d, { arrayGain = true, res = null, split = true, 
   const vrms = P.fullScale / 2 / Math.SQRT2;
   const r = res || { sar: Math.min(...d.weights) / Math.sqrt(12), round: 2 ** -Math.max(0, Math.round((P.outBits ?? P.bits) - P.bits)) / Math.sqrt(12), lut: 0 };
   const ob = Math.round(P.outBits ?? P.bits);
+  const word = ob > P.bits ? `${ob}-bit raw out` : `${ob}-bit word`;
   const q = split
     ? [
-        { id: 'sar', label: `SAR levels: quantisation by the smallest step (${Number(Math.min(...d.weights).toPrecision(3))} LSB)`, sigma: r.sar * d.qLsb, fixed: true, simulated: !!res },
-        { id: 'round', label: `Rounding to ${ob} output bits`, sigma: r.round * d.qLsb, simulated: !!res },
+        { id: 'sar', label: `Quantisation by the smallest step (${Number(Math.min(...d.weights).toPrecision(3))} LSB)`, sigma: r.sar * d.qLsb, simulated: !!res },
+        { id: 'round', label: `Rounding to the output (${word})`, sigma: r.round * d.qLsb, simulated: !!res },
         { id: 'lut', label: `LUT weight error${method ? `, ${method}` : ''}`, sigma: r.lut * d.qLsb, simulated: !!res },
       ]
-    : [{ id: 'quant', label: `Quantisation, rounding to ${ob} bits and LUT error`, sigma: Math.sqrt(r.sar ** 2 + r.round ** 2 + r.lut ** 2) * d.qLsb, fixed: true, simulated: !!res }];
-  return [
-    ...q,
-    { id: 'comp', label: 'Comparator noise at the last decision', sigma: comparatorCharge(P, d, d.decisions - 1), perChannel: false },
-    { id: 'samp', label: 'kT/C of the memory cells', sigma: arrayGain ? Math.sqrt(N) * cellOne : N * cellOne, perChannel: true },
-    { id: 'pre', label: 'CDAC precharge noise (kT/C estimate)', sigma: prechargeCharge(P, d), perChannel: false },
-    // Chen 2018 p. 3056: jitter on T int changes the whole reference charge; for a full-scale sine sigma_Q = (sigma_t / T int) Q FS / (2 sqrt 2),
-    // T int = (T int share) / fs, the share is 3/4 in Chen
-    { id: 'tint', label: 'Jitter on the precharge time T int', sigma: ((P.jitter / (P.tIntShare / P.fs)) * d.qFs) / 2 / Math.SQRT2, perChannel: false },
+    : [{ id: 'quant', label: `Quantisation, rounding (${word}) and LUT error`, sigma: Math.sqrt(r.sar ** 2 + r.round ** 2 + r.lut ** 2) * d.qLsb, simulated: !!res }];
+  const lines = [
+    ...q.map((l) => ({ ...l, group: 'noise' })),
+    { id: 'comp', group: 'noise', label: 'Comparator noise at the last decision', sigma: comparatorCharge(P, d, d.decisions - 1), perChannel: false },
+    { id: 'samp', group: 'noise', label: 'kT/C of the memory cells', sigma: arrayGain ? Math.sqrt(N) * cellOne : N * cellOne, perChannel: true },
+    { id: 'pre', group: 'noise', label: 'CDAC precharge kT/C', sigma: prechargeCharge(P, d), perChannel: false },
     // Rabuske 2017, eq. 4.38 and 4.42 with the PDK matching: gain differs per read slot; zero when calibrated per slot.
     // N fresh cells on each side; only their common part (e p + e n) / 2 changes the gain, so sigma G = sigma(C M) / sqrt(2 N).
     // The difference between the sides is second order (eq. 4.30, 4.33).
-    { id: 'slot', label: `Read-slot gain variation${P.slotCal ? ' (calibrated)' : ', at full scale'}`, sigma: P.slotCal ? 0 : ((P.aCMem / 100 / Math.sqrt(d.cm * 1e15) / Math.sqrt(2 * N)) * d.qFs) / 2 / Math.SQRT2, perChannel: false },
+    { id: 'slot', group: 'tones', label: `Read-slot gain variation${P.slotCal ? ' (calibrated)' : ', at full scale'}`, sigma: P.slotCal ? 0 : ((P.aCMem / 100 / Math.sqrt(d.cm * 1e15) / Math.sqrt(2 * N)) * d.qFs) / 2 / Math.SQRT2, perChannel: false },
     // MATLAB step 2c: extra charge per memory cell from switch injection; a cell is read in M - 1 of M slots,
     // so N cells give sigma sqrt(N (M - 1) / M). Placeholder until a Cadence Monte Carlo of the cell switch.
-    { id: 'cell', label: 'Extra charge per memory cell (switch injection, placeholder)', sigma: (P.cellQ || 0) * Math.sqrt((N * (P.memCells - 1)) / P.memCells), perChannel: true },
+    { id: 'cell', group: 'tones', label: 'Extra charge per memory cell (placeholder, to simulate)', sigma: (P.cellQ || 0) * Math.sqrt((N * (P.memCells - 1)) / P.memCells), perChannel: true },
     // backlog 7, MATLAB step 4: switch thermal noise while the steps are connected, about sqrt(2 kT C node) at the last decision.
     // Upper-bound estimate (Rabuske p. 99 names it, no formula); needs a Cadence noise run of the switched CDAC with the comparator.
-    { id: 'swn', label: 'Switch noise during the conversion (estimate, upper bound)', sigma: Math.sqrt(2 * kT * d.cNode[d.decisions - 1]), perChannel: false },
-    { id: 'jit', label: 'Sampling clock jitter', sigma: N * d.cm * 2 * Math.PI * fJ * P.jitter * vrms, perChannel: false },
+    { id: 'swn', group: 'notset', label: 'Switch noise during the conversion (estimate, upper bound)', sigma: Math.sqrt(2 * kT * d.cNode[d.decisions - 1]), perChannel: false },
+    { id: 'jit', group: 'notset', label: 'Sampling clock jitter', sigma: N * d.cm * 2 * Math.PI * fJ * P.jitter * vrms, perChannel: false },
+    // Guo 2024 reservoir (p. 2607, Fig. 4(b)): refilled for a fixed T CHG. Chen's form (p. 3056) with T CHG in place of T int:
+    // sigma_Q = (sigma_t / T CHG) Q FS / (2 sqrt 2). It holds only while the refill has not settled; a settled refill removes it.
+    { id: 'tchg', group: 'notset', label: 'Jitter on the reservoir refill time T CHG (Guo 2024)', sigma: P.tChg ? ((P.jitter / P.tChg) * d.qFs) / 2 / Math.SQRT2 : 0, perChannel: false },
   ];
+  return lines;
 }
 
-/** Share of the allowed noise power that each line gets when nothing else is set: the fixed line as it is, the rest split evenly. */
-export function defaultAllocation(lines, allowed) {
-  const fixed = lines.filter((l) => l.fixed);
-  const used = fixed.reduce((a, l) => a + (l.sigma / allowed) ** 2, 0);
-  const others = lines.filter((l) => !l.fixed);
-  const out = {};
-  for (const l of fixed) out[l.id] = (l.sigma / allowed) ** 2 * 100;
-  for (const l of others) out[l.id] = (Math.max(0, 1 - used) / others.length) * 100;
-  return out;
-}
+const rss = (ls) => Math.sqrt(ls.reduce((a, l) => a + l.sigma ** 2, 0));
 
-/** Full budget: lines with shares, totals, the ENOB and the verdict. */
+/**
+ * Full budget: lines with their size in LSB, the totals per group and two ENOBs.
+ * enobNoise: the noise group only. enob: noise and tones, what an FFT of a full-scale sine measures.
+ * No target and no verdict: no ENOB target is set (18 Nov).
+ */
 export function chargeBudget(P, d, opts = {}) {
   const lines = chargeLines(P, d, opts);
-  const allowed = allowedCharge(d, P.enobAim);
-  const alloc = { ...defaultAllocation(lines, allowed), ...(opts.allocation || {}) };
-  const total = Math.sqrt(lines.reduce((a, l) => a + l.sigma ** 2, 0));
+  const noise = rss(lines.filter((l) => l.group === 'noise'));
+  const tones = rss(lines.filter((l) => l.group === 'tones'));
+  const total = Math.hypot(noise, tones);
   for (const l of lines) {
     l.lsb = l.sigma / d.qLsb;
-    l.share = (l.sigma / allowed) ** 2 * 100;
-    l.alloc = alloc[l.id];
-    l.ok = l.share <= l.alloc + 1e-9;
-    const others = total ** 2 - l.sigma ** 2;
-    l.enobWithout = enobFromCharge(d, Math.sqrt(Math.max(others, 1e-60))).enob;
-    l.maxAlone = allowed ** 2 > others ? Math.sqrt(allowed ** 2 - others) : 0;
+    l.power = l.group === 'notset' ? null : (l.sigma / total) ** 2 * 100;
+    // counted lines: the ENOB (noise and tones) without this line; lines not set: the ENOB if it were added
+    l.enobWithout = l.group === 'notset' ? null : enobFromCharge(d, Math.sqrt(Math.max(total ** 2 - l.sigma ** 2, 1e-60))).enob;
+    l.enobWith = l.group === 'notset' ? enobFromCharge(d, Math.hypot(total, l.sigma)).enob : null;
   }
+  const n = enobFromCharge(d, noise);
   const e = enobFromCharge(d, total);
   return {
-    lines, allowed, total, sndr: e.sndr, enob: e.enob, ok: total <= allowed, used: (total / allowed) ** 2 * 100,
+    lines, noise, tones, total, sndrNoise: n.sndr, enobNoise: n.enob, sndr: e.sndr, enob: e.enob,
     arrayGainDb: 10 * Math.log10(P.channels), arrayGain: opts.arrayGain !== false,
   };
 }

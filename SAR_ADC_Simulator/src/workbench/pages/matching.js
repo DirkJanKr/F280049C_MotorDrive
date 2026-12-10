@@ -4,7 +4,7 @@
 // then steps 2^(B-2) ... 1, the last three by charge halving) and measures the width of every code.
 
 import { fill, widthOf, plot, readouts, explain, eng, num, COL, statusChip } from '../kit.js';
-import { siOf, mismatchCoefficient } from '../design.js';
+import { siOf, mismatchCoefficient, momCoefficient } from '../design.js';
 import { card } from '../kit.js';
 import { builderConstants, stepWaits } from '../../zaan/model/weightBuilder.js';
 import { createRng } from '../../model/rng.js';
@@ -86,8 +86,8 @@ export const page = {
     drawCase(store, ctx);
     const { P } = ctx;
     const v = store.values;
-    const aMom = siOf(v, 'aMom');
     const aMim = mismatchCoefficient(siOf(v, 'pairSigma'), siOf(v, 'density')) / 100;
+    const aMom = momCoefficient(P.momCase, null, siOf(v, 'pairSigma'), siOf(v, 'density') * siOf(v, 'momDensity')) / 100;
     const cdac = P.cdacBalance;
     const cFf = cdac * 1e15;
     const cuFf = P.cu * 1e15;
@@ -135,7 +135,7 @@ function drawCase(store, ctx) {
   const { P, d } = ctx;
   const md = siOf(store.values, 'momDensity');
   const mim = P.aCMem;
-  const cases = [['stand-in (27 Nov, outdated)', siOf(store.values, 'aMom') * 100], ['foundry baseline', mim * Math.sqrt(md)], ['foundry worst case', 3 * mim * Math.sqrt(md)], ['MIM, for comparison', mim]];
+  const cases = [['foundry baseline', mim * Math.sqrt(md)], ['foundry worst case', 3 * mim * Math.sqrt(md)], ['MIM, for comparison', mim]];
   const cdacF = d.cdac * 1e15;
   const wOpts = { vos: P.vosCal, dMargin: P.decMargin, lastErr: P.lastSettle, minWait: P.minWait };
   const rows = cases.map(([name, a]) => {
@@ -146,5 +146,5 @@ function drawCase(store, ctx) {
     return `<tr${now ? ' class="grp"' : ''}><td>${name}${now ? ' (in use)' : ''}</td><td class="num">${num(a, 2)}</td><td class="num">${num(dnl, 2)} LSB</td><td>${dnl < 0.5 ? '<span class="tbv ok"><b>passes</b></span>' : '<span class="tbv bad"><b>fails</b></span>'}</td><td>${ok ? `<span class="tbv ok"><b>yes</b></span> longest wait ${num(Math.max(...ws.map((x) => x.n)), 1)} τ` : '<span class="tbv bad"><b>no room</b></span> at some decision'}</td></tr>`;
   }).join('');
   fill('mtCase', `<div class="tablewrap"><table class="tbl"><thead><tr><th>Case</th><th class="num">A C [% √fF]</th><th class="num">Binary 3σ DNL</th><th>Binary below ½ LSB?</th><th>Weights in use: room at every decision?</th></tr></thead><tbody>${rows}</tbody></table></div>`,
-    `The foundry (2 Dec): the MOM mismatch model is not based on silicon; design with the MIM coefficient per area as baseline and three times that as worst case. At the MOM density (${num(md, 2)} × MIM) that is 0.5 × and 1.5 × the MIM A C at the same capacitance. Cause and effect: worse matching → each step's charge is less certain → a binary CDAC of ${eng(d.cdac, 'F')} misses codes (3σ DNL = 3 · 2^(B−1) · A C / √C DAC above ½ LSB) → redundancy absorbs it, as long as every decision keeps room. Choose the case in the side panel; every page follows. Workbench estimates: confirm with MATLAB steps 5, 7b and 8.`);
+    `The foundry (2 Dec): the MOM mismatch model is not based on silicon; design with the MIM coefficient per area as baseline and three times that as worst case. At the MOM density (${num(md, 3)} × MIM) that is ${num(Math.sqrt(md), 2)} × and ${num(3 * Math.sqrt(md), 2)} × the MIM A C at the same capacitance. These values are fixed in the workbench (10 Dec); only the case can be chosen. Cause and effect: worse matching → each step's charge is less certain → a binary CDAC of ${eng(d.cdac, 'F')} misses codes (3σ DNL = 3 · 2^(B−1) · A C / √C DAC above ½ LSB) → redundancy absorbs it, as long as every decision keeps room. Choose the case in the side panel; every page follows. Workbench estimates: confirm with MATLAB steps 5, 7b and 8.`);
 }

@@ -8,12 +8,12 @@ import { asyncCycle } from '../zaan/model/timingBudget.js';
 import { builderConstants, stepWaits } from '../zaan/model/weightBuilder.js';
 
 export const LEVERS = [
-  { id: 'out11', cls: 'free', name: 'Output word 10 → 11 bits', set: { outBits: 11 }, cost: 'one more output bit, digital only', who: 'U: rule "output is 10 bits"', why: 'the calibrated sum is rounded a second time' },
+  { id: 'out10', cls: 'free', name: 'Output 12-bit raw → 10-bit word', set: { outWord: '10-bit word' }, cost: 'saves two output bits; costs ENOB', who: 'U: output word not decided (10 Dec)', why: 'the calibrated sum is rounded a second time' },
   { id: 'slot', cls: 'free', name: 'Read-slot gain calibration', set: { slotCal: 'calibrated' }, cost: 'one gain per read slot in the LUT', who: 'U: open decision', why: 'removes the gain tones of the memory cells' },
   { id: 'offTx', cls: 'free', name: 'Offset comparison during transmit only', set: { offsetSlot: 'during transmit only' }, cost: 'offset tracked between lines, not every sample', who: 'U: 23 Nov chose every conversion', why: 'one comparison less per conversion' },
   { id: 'vosRelax', cls: 'free', name: 'Offset after calibration 0.15 → 1 mV', set: { vosCal: 1 }, enob: false, cost: 'a coarser offset loop', who: 'U', why: 'the redundancy still covers it' },
   { id: 'gates', cls: 'small', name: 'Clock path with fewer gates', timing: (P) => ({ t2Down: 0.75 * P.t2Down, t4Up: 0.75 * P.t4Up }), cost: 'custom gate, own sizing; −25 % is an estimate (A)', who: 'design: Cadence E3, E4', why: 'numbers 2 and 4 are most of the bit cycle' },
-  { id: 'noise', cls: 'small', name: 'Comparator noise 50 → 100 µV rms', set: { compNoise: 0.1 }, cost: 'ENOB, for a quarter of the comparator energy', who: 'U: noise target open', why: 'noise² ∝ 1 / C Di' },
+  { id: 'noise', cls: 'small', name: 'Comparator noise 100 → 50 µV rms', set: { compNoise: 0.05 }, cost: 'four times the comparator energy', who: 'U: noise target open', why: 'noise² ∝ 1 / C Di' },
   { id: 'halfStep', cls: 'small', name: 'One more halving step (13 decisions)', weights: '200, 160, 80, 40, 16, 16, 8, 4, 2, 1, 0.5, 0.5', cost: 'one more bit cycle', who: 'U: 12 or 13 decisions open; list on the Redundancy page', why: 'smallest step ½ LSB: less quantisation' },
   { id: 'compFast', cls: 'medium', name: 'Comparator 30 % faster (1 and 3)', timing: (P) => ({ t1Dec: 0.7 * P.t1Dec, t3Reset: 0.7 * P.t3Reset }), cost: 'more current at the same noise (τ = C / g m)', who: 'design: comparator', why: 'numbers 1 and 3 shorter' },
   { id: 'swing', cls: 'medium', name: 'Input swing 1.0 → 1.2 V p-p', set: { fullScale: 1.2 }, cost: 'the front end must swing 20 % more', who: 'A: working figure', why: 'more signal against the same noise' },
